@@ -1,62 +1,41 @@
 package com.phothutaw.nativeapp.data.store
 
 import android.content.Context
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.PreferenceDataStoreFactory
-import androidx.datastore.preferences.PreferencesSerializer
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import android.content.SharedPreferences
 
-class TokenStore private constructor(
-    private val dataStore: androidx.datastore.preferences.PreferencesDataStore
-) {
-    private val TOKEN_KEY = stringPreferencesKey("auth_token")
-    private val USERNAME_KEY = stringPreferencesKey("remember_username")
-    private val PASSWORD_KEY = stringPreferencesKey("remember_password")
-    private val REMEMBER_ME_KEY = booleanPreferencesKey("remember_me")
+// Simple SharedPreferences-backed store for test build.
+// (DataStore producer APIs differ across versions; SharedPreferences is
+//  stable everywhere and fine for token + remember-me persistence.)
+class TokenStore private constructor(private val prefs: SharedPreferences) {
 
-    suspend fun saveToken(token: String) {
-        dataStore.edit { it[TOKEN_KEY] = token }
+    fun saveToken(token: String) {
+        prefs.edit().putString(KEY_TOKEN, token).apply()
     }
 
-    suspend fun getToken(): String? {
-        return dataStore.data.first()[TOKEN_KEY]
+    fun getToken(): String? = prefs.getString(KEY_TOKEN, null)
+
+    fun saveCredentials(username: String, password: String) {
+        prefs.edit()
+            .putString(KEY_USERNAME, username)
+            .putString(KEY_PASSWORD, password)
+            .putBoolean(KEY_REMEMBER, true)
+            .apply()
     }
 
-    suspend fun saveCredentials(username: String, password: String) {
-        dataStore.edit {
-            it[USERNAME_KEY] = username
-            it[PASSWORD_KEY] = password
-            it[REMEMBER_ME_KEY] = true
-        }
-    }
+    fun getSavedUsername(): String? = prefs.getString(KEY_USERNAME, null)
+    fun getSavedPassword(): String? = prefs.getString(KEY_PASSWORD, null)
+    fun getRememberMe(): Boolean = prefs.getBoolean(KEY_REMEMBER, false)
 
-    suspend fun getSavedUsername(): String? {
-        return dataStore.data.first()[USERNAME_KEY]
-    }
-
-    suspend fun getSavedPassword(): String? {
-        return dataStore.data.first()[PASSWORD_KEY]
-    }
-
-    suspend fun getRememberMe(): Boolean {
-        return dataStore.data.first()[REMEMBER_ME_KEY] ?: false
-    }
-
-    suspend fun clear() {
-        dataStore.edit {
-            it[TOKEN_KEY] = null
-            it[USERNAME_KEY] = null
-            it[PASSWORD_KEY] = null
-            it[REMEMBER_ME_KEY] = false
-        }
+    fun clear() {
+        prefs.edit().clear().apply()
     }
 
     companion object {
+        private const val KEY_TOKEN = "auth_token"
+        private const val KEY_USERNAME = "remember_username"
+        private const val KEY_PASSWORD = "remember_password"
+        private const val KEY_REMEMBER = "remember_me"
+
         @Volatile
         private var INSTANCE: TokenStore? = null
 
@@ -64,12 +43,9 @@ class TokenStore private constructor(
             if (INSTANCE == null) {
                 synchronized(this) {
                     if (INSTANCE == null) {
-                        val dataStore = PreferenceDataStoreFactory.create(
-                            produceFile = { context.filesDir.resolve("datastore/ptt_auth.preferences_pb") },
-                            serializer = PreferencesSerializer,
-                            scope = CoroutineScope(Dispatchers.IO)
-                        )
-                        INSTANCE = TokenStore(dataStore)
+                        val prefs = context.applicationContext
+                            .getSharedPreferences("ptt_auth", Context.MODE_PRIVATE)
+                        INSTANCE = TokenStore(prefs)
                     }
                 }
             }
