@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -876,8 +876,6 @@ fun MixCell(
 ) {
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f)
             .background(if (selected) Color(0xFFF79009) else cellBg)
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 10.dp)
@@ -1067,8 +1065,6 @@ fun SingleCell(
 ) {
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .weight(1f)
             .background(if (selected) Color(0xFFF79009) else cellBg)
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 10.dp)
@@ -1210,7 +1206,7 @@ fun BetSlipBar(
                             .padding(horizontal = 8.dp, vertical = 0.dp),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = androidx.compose.material3.TextFieldDefaults.textFieldColors(
+                        colors = androidx.compose.material3.TextFieldDefaults.outlinedTextFieldColors(
                             containerColor = Color.White,
                             focusedContainerColor = Color.White,
                             unfocusedBorderColor = Color(0xFFFECDC2),
