@@ -160,7 +160,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("Pho Thu Taw", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
-                Spacer(modifier = height(24.dp))
+                Spacer(Modifier.height(24.dp))
 
                 OutlinedTextField(
                     value = username,
@@ -170,7 +170,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                 )
-                Spacer(modifier = height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = password,
@@ -184,7 +184,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                         imeAction = ImeAction.Done
                     )
                 )
-                Spacer(modifier = height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -193,11 +193,11 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                     Checkbox(checked = rememberMe, onCheckedChange = { rememberMe = it })
                     Text("Remember me")
                 }
-                Spacer(modifier = height(12.dp))
+                Spacer(Modifier.height(12.dp))
 
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                    Spacer(modifier = height(8.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
 
                 Button(
@@ -425,7 +425,7 @@ fun MatchCard(
                 Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text(match.time, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(modifier = height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
             // Home vs Away
             Row(
@@ -448,7 +448,7 @@ fun MatchCard(
                     Text(match.away, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                 }
             }
-            Spacer(modifier = height(12.dp))
+            Spacer(Modifier.height(12.dp))
 
             // Selection buttons
             Row(
@@ -534,7 +534,7 @@ fun BetSlipBar(
                 Text("$selectedCount selection(s)", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text("Potential: ${formatNumber(potentialPayout)}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
             }
-            Spacer(modifier = height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -556,7 +556,7 @@ fun BetSlipBar(
                     )
                 ) { Text("Clear") }
             }
-            Spacer(modifier = height(8.dp))
+            Spacer(Modifier.height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -632,7 +632,7 @@ fun BetHistoryItem(bet: Bet) {
                 Text("${bet.league} - ${bet.home} vs ${bet.away}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text(formatDate(bet.timestamp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(modifier = height(4.dp))
+            Spacer(Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -723,7 +723,7 @@ fun WalletItem(entry: com.phothutaw.nativeapp.data.model.WalletEntry) {
                     color = if (entry.amount > 0) Color.Green else Color.Red
                 )
             }
-            Spacer(modifier = height(4.dp))
+            Spacer(Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
