@@ -135,7 +135,19 @@ fun App() {
     var token by remember { mutableStateOf<String?>(null) }
     var detailMatch by remember { mutableStateOf<Match?>(null) }
     var teamLang by remember { mutableStateOf("my") }
+    var remoteConfig by remember { mutableStateOf<com.phothutaw.nativeapp.data.model.RemoteConfig?>(null) }
     var isDarkMode by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val cfg = withContext(Dispatchers.IO) {
+                PhoThuTawApiProvider.getApi().getConfig()
+            }
+            remoteConfig = cfg
+        } catch (e: Exception) {
+            // offline / server cold: keep built-in defaults
+        }
+    }
 
     androidx.compose.material3.MaterialTheme(
         colorScheme = if (isDarkMode) androidx.compose.material3.darkColorScheme(
@@ -176,7 +188,7 @@ fun App() {
             token = t
             screen = Screen.Home
         })
-        Screen.Home -> HomeScreen(token = token ?: "", teamLang = teamLang, isDarkMode = isDarkMode, onToggleDark = { isDarkMode = !isDarkMode }, onLogout = {
+        Screen.Home -> HomeScreen(token = token ?: "", teamLang = teamLang, isDarkMode = isDarkMode, onToggleDark = { isDarkMode = !isDarkMode }, marqueeText = remoteConfig?.marquee, onLogout = {
             token = null
             screen = Screen.Login
         }, onNavigate = { screen = it }, onOpenDetail = { m ->
@@ -292,15 +304,16 @@ fun TopBar(onMenu: () -> Unit, isDark: Boolean = false, onToggleTheme: (() -> Un
 // ==================== Marquee Bar (web .marqueeBar + .marqueeTrack) ====================
 
 @Composable
-fun MarqueeBar() {
-    val marqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။        "
+fun MarqueeBar(text: String? = null) {
+    val defaultMarqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။        "
+    val marqueeText = text?.takeIf { it.isNotBlank() } ?: defaultMarqueeText
     var offsetPx by remember { mutableStateOf(0f) }
-    var textWidthPx by remember { mutableStateOf(0f) }
+    var oneCopyWidthPx by remember { mutableStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(16)
-            val period = textWidthPx
+            val period = oneCopyWidthPx
             if (period > 10f) {
                 var pos = offsetPx + 1.8f
                 if (pos >= period) pos -= period
@@ -317,14 +330,16 @@ fun MarqueeBar() {
             .clip(RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
+        // Measure ONE copy first (invisible width anchor via onTextLayout on the doubled text:
+        // total width / 2 == one copy). Loop wraps exactly at the seam so the full text
+        // passes continuously with no truncation and no jump.
         Text(
             marqueeText + marqueeText,
             color = Color(0xFFFFF7ED), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             softWrap = false,
             onTextLayout = { layout ->
-                // Period = width of ONE copy (total width / 2). Wrap there for seamless loop.
                 val total = layout.size.width.toFloat()
-                if (total > 0f) textWidthPx = total / 2f
+                if (total > 0f) oneCopyWidthPx = total / 2f
             },
             modifier = Modifier.offset(x = (-offsetPx / density.density).dp)
         )
@@ -334,7 +349,7 @@ fun MarqueeBar() {
 // ==================== Home Screen ====================
 
 @Composable
-fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}, onLogout: () -> Unit, onNavigate: (Screen) -> Unit, onOpenDetail: (Match) -> Unit = {}) {
+fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}, marqueeText: String? = null, onLogout: () -> Unit, onNavigate: (Screen) -> Unit, onOpenDetail: (Match) -> Unit = {}) {
     var matches by remember { mutableStateOf<List<Match>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -450,7 +465,7 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
         verticalArrangement = Arrangement.Top
     ) {
         TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = onToggleDark)
-        MarqueeBar()
+        MarqueeBar(text = marqueeText)
 
         // Balance card (web .card.balance)
         Column(
@@ -1686,6 +1701,8 @@ fun DrawerItemFlag(onClick: () -> Unit) {
 
 @Composable
 fun OddsScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
+    var remoteOdds by remember { mutableStateOf<List<com.phothutaw.nativeapp.data.model.OddsSection>>(emptyList()) }
+    LaunchedEffect(Unit) { try { val cfg = withContext(Dispatchers.IO) { PhoThuTawApiProvider.getApi().getConfig() }; val o = cfg.oddsGuide; if (!o.isNullOrEmpty()) remoteOdds = o } catch (e: Exception) { } }
     Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             Text("ကြေးကြည့်နည်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
@@ -1695,6 +1712,20 @@ fun OddsScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(darkCard(isDarkMode), RoundedCornerShape(20.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(20.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (remoteOdds.isNotEmpty()) {
+                remoteOdds.forEachIndexed { idx, sec ->
+                    if (idx > 0) {
+                        Box(modifier = Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF111827)))
+                    }
+                    Text(sec.h, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFD92D20), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    sec.lines.forEach { line ->
+                        if (line.isNotBlank()) {
+                            Text(line, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+            } else {
             Text("အပြည့်မောင်း တွက်နည်း", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFD92D20), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Text("ဥပမာ-(၅)သင်းမောင်း  အပြည့်နိုင်င်  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = darkText(isDarkMode))
             Text("ဆတိုးမောင်းဖြစ်လို့အပြည့်နိုင်လျှင်(၂)နဲ့မြှောက်ပြီး အကောက်သာ နုတ်", fontSize = 15.sp, color = darkText(isDarkMode))
@@ -1705,6 +1736,7 @@ fun OddsScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
             Text("ဥပမာ-(၅)သင်းမောင်း၊ ၃ သင်း အပြည့်နိုင် + ၁ သင်း ၈၀ နိုင် + ၁ သင်း ၃၀ ရှုံး  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = darkText(isDarkMode))
             Text("5000 x2x2x2 + 80% - 30% = 50400", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
             Text("50400 - (15%) = 42840", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
+            }
         }
     }
 }
@@ -2302,6 +2334,8 @@ fun ResultCard(match: Match) {
 
 @Composable
 fun RulesScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
+    var remoteRules by remember { mutableStateOf<List<com.phothutaw.nativeapp.data.model.RuleItemData>>(emptyList()) }
+    LaunchedEffect(Unit) { try { val cfg = withContext(Dispatchers.IO) { PhoThuTawApiProvider.getApi().getConfig() }; val r = cfg.rules; if (!r.isNullOrEmpty()) remoteRules = r } catch (e: Exception) { } }
     Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -2321,6 +2355,9 @@ fun RulesScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
                 ) {
                     Text("စည်းကမ်းသတ်မှတ်ချက်များ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
                     Spacer(Modifier.height(8.dp))
+                    if (remoteRules.isNotEmpty()) {
+                        remoteRules.forEach { r -> RuleItem(r.h, r.b, isDarkMode = isDarkMode) }
+                    } else {
                     RuleItem("Rule No (1)", "ဘော်ဒီ/ဂိုးပေါင်းများကို အနည်းဆုံး (1000) ကျပ်မှ အများဆုံး (500000) ကျပ်အထိ ကစားနိုင်ပါသည်။", isDarkMode = isDarkMode)
                     RuleItem("Rule No (2)", "မောင်းကို အနည်းဆုံး (၂) ပွဲမှ (၁၁/၁၂) ပွဲအထိ ကစားနိုင်ပြီး၊ ရွေးချယ်ထားသောပွဲစဉ်များအတွင်းမှ ပွဲပျက်ခဲ့လျှင် ကျန်ပွဲစဉ်များအတိုင်း အပြောင်းအလဲမရှိ အလျော်အစားဆက်လက် လုပ်ဆောင်ပါမည်။", isDarkMode = isDarkMode)
                     RuleItem("Rule No (3)", "ရွေးထားသော မောင်းများမှ ပွဲစဉ်အကုန် မကန်ဖြစ်ပါက ကစားငွေအား ပြန်လည်ရရှိပါမည်။", isDarkMode = isDarkMode)
@@ -2334,7 +2371,7 @@ fun RulesScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
                     RuleItem("Rule No (11)", "နည်းပညာချို့ယွင်းရှိ၍ အခြားသော betting company များနှင့် စျေးနှုန်းပေါက်ကြေး (လွန်စွာ) ကွဲလွဲမှု ဖြစ်ပေါ်မိပါက ၎င်းစျေးဖြင့်ယူထားသော ဘော်ဒီစောင်များအား Cancel ပြုလုပ်ပြီး မောင်းအစောင့်များတွင် အဆိုပါပွဲအား Cancel ပြုလုပ်ပြီး ကျန်အသင်းများဖြင့် အလျော်အစားပြုလုပ်ပါမည်။", isDarkMode = isDarkMode)
                     RuleItem("Rule No (12)", "ပွဲမှန်မဟုတ်သော ပွဲစဉ်များပါရှိပါက ၎င်းပွဲစဉ်အား အလျော်အစား မပြုလုပ်ဘဲ Cancel Match ပြုလုပ်ပြီး ကစားငွေပြန်အမ်းပေးပါမည်။", isDarkMode = isDarkMode)
                     RuleItem("Rule No (13)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။", isDarkMode = isDarkMode)
-                    RuleItem("Rule No (14)", "သာမန်ကစားခြင်းမဟုတ်ဘဲ ကြေးအဟာသိန်းကြား ထိုးကစားပါက အဆိုပါ user ၏ ကြေးထိုးအကြောင်းအား reject ပြုလုပ်ပါမည်။", isDarkMode = isDarkMode)
+                    }
                 }
             }
         }
@@ -2512,14 +2549,21 @@ fun fmtGoals(v: Double): String {
 }
 
 fun formatMatchTime(m: Match): String {
-    // Web fmtTime: DD-MM-YYYY HH:MM (from startTime ISO, local time).
+    // Myanmar Standard Time (MMT, UTC+06:30). API startTime is UTC ISO (Z).
+    // Parse as UTC instant, render in Asia/Yangon. Fallback: raw substring.
     val iso = m.startTime
-    if (iso.length >= 16 && iso[4] == '-' && iso[7] == '-') {
-        // "2026-12-16T02:15..." -> "16-12-2026 02:15"
-        return iso.substring(8, 10) + "-" + iso.substring(5, 7) + "-" + iso.substring(0, 4) + " " + iso.substring(11, 16)
+    try {
+        val parsed = java.time.Instant.parse(iso)
+        val zoned = parsed.atZone(java.time.ZoneId.of("Asia/Yangon"))
+        val p2 = { v: Int -> v.toString().padStart(2, '0') }
+        return p2(zoned.dayOfMonth) + "-" + p2(zoned.monthValue) + "-" + zoned.year.toString() + " " + p2(zoned.hour) + ":" + p2(zoned.minute)
+    } catch (e: Exception) {
+        if (iso.length >= 16 && iso[4] == '-' && iso[7] == '-') {
+            return iso.substring(8, 10) + "-" + iso.substring(5, 7) + "-" + iso.substring(0, 4) + " " + iso.substring(11, 16)
+        }
+        if (m.time.isNotBlank()) return m.time
+        return m.startTime.take(16).replace("T", " ")
     }
-    if (m.time.isNotBlank()) return m.time
-    return m.startTime.take(16).replace("T", " ")
 }
 
 fun pickedPrice(m: Match, side: BetSide): Int {
