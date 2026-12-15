@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- No specific data extraction rules needed for this app -->
+    <cloud-backup>
+        <exclude domain="sharedpref" path="pho_thu_taw_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="pho_thu_taw_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>
