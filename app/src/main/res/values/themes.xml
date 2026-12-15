@@ -1,15 +1,8 @@
 <resources>
-    <!-- Base application theme using Material3 -->
+    <!-- Base application theme (platform Material; colors via Compose Material3) -->
     <style name="Theme.PhoThuTawNative" parent="android:Theme.Material.Light.NoActionBar">
-        <!-- Primary brand color -->
-        <item name="colorPrimary">@color/red_primary</item>
-        <item name="colorPrimaryVariant">@color/red_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
-
-        <!-- Secondary brand color -->
-        <item name="colorSecondary">@color/red_primary</item>
-        <item name="colorSecondaryVariant">@color/red_dark</item>
-        <item name="colorOnSecondary">@color/white</item>
+        <!-- NOTE: colorPrimary etc. are AppCompat/Material attrs, not platform attrs.
+             They are omitted here on purpose; Compose theme owns brand colors. -->
 
         <!-- Status bar color -->
         <item name="android:statusBarColor">@color/red_primary</item>
