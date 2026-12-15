@@ -40,7 +40,10 @@ android {
             keyPassword = "android"
         }
         getByName("debug") {
-            signingConfig = signingConfigs.getByName("stable")
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
         }
     }
 
