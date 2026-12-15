@@ -1206,9 +1206,10 @@ fun BetSlipBar(
                             .padding(horizontal = 8.dp, vertical = 0.dp),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        colors = androidx.compose.material3.TextFieldDefaults.outlinedTextFieldColors(
-                            containerColor = Color.White,
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = Color.White,
+                            unfocusedContainerColor = Color.White,
+                            disabledContainerColor = Color.White,
                             unfocusedBorderColor = Color(0xFFFECDC2),
                             focusedBorderColor = Color(0xFFFECDC2),
                             disabledBorderColor = Color(0xFFFECDC2),
