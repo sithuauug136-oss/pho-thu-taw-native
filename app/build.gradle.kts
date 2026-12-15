@@ -70,7 +70,7 @@ android {
     // Only arm64-v8a for release to reduce size
     splits {
         abi {
-            isEnabled = true
+            enable = true
             reset()
             include("arm64-v8a")
             isUniversalApk = false
