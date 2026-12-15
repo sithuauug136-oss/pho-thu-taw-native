@@ -3,6 +3,7 @@ package com.phothutaw.nativeapp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -227,17 +228,27 @@ fun TopBar(onMenu: () -> Unit) {
 
 @Composable
 fun MarqueeBar() {
+    val marqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။    "
+    val scrollState = rememberScrollState()
+    LaunchedEffect(Unit) {
+        while (true) {
+            scrollState.animateScrollTo(scrollState.maxValue, animationSpec = androidx.compose.animation.core.tween(12000, easing = androidx.compose.animation.core.LinearEasing))
+            scrollState.scrollTo(0)
+        }
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp)
             .background(Brush.verticalGradient(listOf(Color(0xFFE11D2E), Color(0xFFC8102E))), RoundedCornerShape(12.dp))
             .border(width = 1.5.dp, color = Color(0xFFFECDC2), shape = RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(12.dp))
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
         Text(
-            "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။",
-            color = Color(0xFFFFF7ED), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2
+            marqueeText,
+            color = Color(0xFFFFF7ED), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            modifier = Modifier.horizontalScroll(scrollState, reverseScrolling = false)
         )
     }
 }
@@ -252,6 +263,12 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
     var balance by remember { mutableStateOf(0L) }
     var viewMode by remember { mutableStateOf<ViewMode>(ViewMode.Menu) }
     var drawerOpen by remember { mutableStateOf(false) }
+    // Android Back: close drawer first, then Matches -> Menu. Never exit app from inner views.
+    BackHandler(enabled = drawerOpen) { drawerOpen = false }
+    BackHandler(enabled = !drawerOpen && viewMode == ViewMode.Matches) {
+        viewMode = ViewMode.Menu
+        selectedBets.clear()
+    }
     var selectedTab by remember { mutableStateOf(0) } // 0 = Mix, 1 = Single
     var leagueFilter by remember { mutableStateOf("") }
     val selectedBets = remember { mutableStateListOf<SelectedBet>() }
@@ -558,6 +575,7 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
             }
         }
+    }
         if (drawerOpen) {
             DrawerPanel(
                 username = try { TokenStore.get().getSavedUsername() ?: "" } catch (e: Exception) { "" },
@@ -573,8 +591,6 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
             )
         }
     }
-}
-
 }
 
 enum class ViewMode { Menu, Matches }
@@ -613,7 +629,6 @@ fun MatchesView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(onClick = onBack) { Text("← နောက်သို့", color = Color(0xFFE11D2E), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             Text(
                 if (selectedTab == 0) "မောင်း" else "ဘော်ဒီ/ဂိုးပေါင်း",
                 fontSize = 19.sp,
@@ -683,39 +698,6 @@ fun MatchesView(
                     }
                 }
             }
-        }
-
-        // Mix/Single toggle tabs
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = selectedTab == 0,
-                onClick = { onTabChange(0) },
-                label = { Text("မောင်း", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
-                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Color(0xFFE11D2E),
-                    containerColor = Color.White.copy(alpha = 0.2f),
-                    selectedLabelColor = Color.White,
-                    labelColor = Color.White
-                ),
-                modifier = Modifier.weight(1f)
-            )
-            FilterChip(
-                selected = selectedTab == 1,
-                onClick = { onTabChange(1) },
-                label = { Text("ဘော်ဒီ/ဂိုးပေါင်း", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
-                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = Color(0xFFE11D2E),
-                    containerColor = Color.White.copy(alpha = 0.2f),
-                    selectedLabelColor = Color.White,
-                    labelColor = Color.White
-                ),
-                modifier = Modifier.weight(1f)
-            )
         }
 
         if (isLoading) {
