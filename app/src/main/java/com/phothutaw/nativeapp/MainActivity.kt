@@ -115,7 +115,7 @@ fun App() {
             token = t
             screen = Screen.Home
         })
-        Screen.Home -> HomeScreen(token = token!!, onLogout = {
+        Screen.Home -> HomeScreen(token = token ?: "", onLogout = {
             token = null
             screen = Screen.Login
         }, onNavigate = { screen = it })
@@ -138,12 +138,17 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
-    // Load saved credentials
+    // Load saved credentials (guarded: never crash the login screen)
     LaunchedEffect(Unit) {
-        val store = TokenStore.get()
-        username = store.getSavedUsername() ?: ""
-        password = store.getSavedPassword() ?: ""
-        rememberMe = store.getRememberMe()
+        try {
+            TokenStore.init(context)
+            val store = TokenStore.get()
+            username = store.getSavedUsername() ?: ""
+            password = store.getSavedPassword() ?: ""
+            rememberMe = store.getRememberMe()
+        } catch (e: Exception) {
+            // no saved credentials yet — keep fields empty
+        }
     }
 
     Column(
@@ -223,6 +228,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                             try {
                                 val response = PhoThuTawApiProvider.getApi().login(LoginRequest(username, password))
                                 if (response.ok && response.token != null) {
+                                    try { TokenStore.init(context) } catch (e: Exception) { }
                                     val store = TokenStore.get()
                                     store.saveToken(response.token!!)
                                     if (rememberMe) {
