@@ -67,10 +67,10 @@ android {
         }
     }
 
-    // Only arm64-v8a for release to reduce size
+    // Only arm64-v8a for release to reduce size (abi splits; property is `enable` in Groovy, setter in Kotlin DSL)
     splits {
         abi {
-            enable = true
+            setEnable(true)
             reset()
             include("arm64-v8a")
             isUniversalApk = false
