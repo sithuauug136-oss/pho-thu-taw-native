@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -221,32 +223,45 @@ fun MenuTile(icon: String, title: String, sub: String, modifier: Modifier = Modi
 }
 
 @Composable
-fun TopBar(onMenu: () -> Unit) {
+fun TopBar(onMenu: () -> Unit, isDark: Boolean = false, onToggleTheme: (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color(0xFFE11D2E), Color(0xFFC8102E))))
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(40.dp)
                 .background(Color.White.copy(alpha = 0.16f), RoundedCornerShape(13.dp))
                 .clickable { onMenu() },
             contentAlignment = Alignment.Center
         ) {
-            Text("☰", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("☰", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
         Image(
             painter = painterResource(id = R.drawable.pho_logo),
             contentDescription = "Pho Thu Taw",
-            modifier = Modifier.size(46.dp).clip(CircleShape)
+            modifier = Modifier.size(48.dp).clip(CircleShape)
         )
-        Column {
-            Text("Pho Thu Taw", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-            Text("စိတ်ချရွှင်ပျော် ဖိုးသူတော်", color = Color(0xFFFFE1E4), fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Pho Thu Taw", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
+            Text("စိတ်ချရွှင်ပျော် ဖိုးသူတော်", color = Color(0xFFFFE1E4), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+        }
+        if (onToggleTheme != null) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(Color.White.copy(alpha = 0.20f), RoundedCornerShape(999.dp))
+                    .clickable { onToggleTheme() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(if (isDark) "☀️" else "🌙", fontSize = 18.sp)
+            }
         }
     }
 }
@@ -256,18 +271,17 @@ fun TopBar(onMenu: () -> Unit) {
 @Composable
 fun MarqueeBar() {
     val marqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။        "
-    val scrollState = rememberScrollState()
+    var offsetPx by remember { mutableStateOf(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
     LaunchedEffect(Unit) {
+        var pos = 0f
         while (true) {
-            val max = scrollState.maxValue
-            if (max > 0) {
-                val half = max / 2
-                val duration = (half / 12).coerceIn(4000, 16000)
-                scrollState.animateScrollTo(half, animationSpec = androidx.compose.animation.core.tween(duration, easing = androidx.compose.animation.core.LinearEasing))
-                scrollState.scrollTo(0)
-            } else {
-                kotlinx.coroutines.delay(400)
-            }
+            kotlinx.coroutines.delay(16)
+            pos += 1.6f
+            // Wrap using a large fixed period (text rendered 3x; wrap at ~1/3 width via density estimate).
+            // Exact period measured from layout is unavailable here; use 1400dp-equivalent wrap via modulo on a big period.
+            if (pos > 2600f) pos = 0f
+            offsetPx = pos
         }
     }
     Box(
@@ -280,9 +294,9 @@ fun MarqueeBar() {
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
         Text(
-            marqueeText + marqueeText,
+            marqueeText + marqueeText + marqueeText,
             color = Color(0xFFFFF7ED), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-            modifier = Modifier.horizontalScroll(scrollState, reverseScrolling = false)
+            modifier = Modifier.offset(x = (-offsetPx / density.density).dp)
         )
     }
 }
@@ -296,6 +310,7 @@ fun HomeScreen(token: String, teamLang: String = "my", onLogout: () -> Unit, onN
     var error by remember { mutableStateOf<String?>(null) }
     var balance by remember { mutableStateOf(0L) }
     var viewMode by remember { mutableStateOf<ViewMode>(ViewMode.Menu) }
+    var isDarkMode by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(0) } // 0 = Mix, 1 = Single
     var leagueFilter by remember { mutableStateOf("") }
@@ -391,7 +406,7 @@ fun HomeScreen(token: String, teamLang: String = "my", onLogout: () -> Unit, onN
     val bigMatches = sortedMatches.filter { it.big }
     val smallMatches = sortedMatches.filter { !it.big }
 
-    Box(modifier = Modifier.fillMaxSize().background(if (viewMode == ViewMode.Menu) Color(0xFFFBEED3) else Color(0xFFF2F3F7))) {
+    Box(modifier = Modifier.fillMaxSize().background(if (isDarkMode) Color(0xFF111827) else if (viewMode == ViewMode.Menu) Color(0xFFFBEED3) else Color(0xFFF2F3F7))) {
         if (viewMode == ViewMode.Menu) {
             Image(
                 painter = painterResource(id = R.drawable.bagan_bg),
@@ -399,13 +414,13 @@ fun HomeScreen(token: String, teamLang: String = "my", onLogout: () -> Unit, onN
                 contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                 modifier = Modifier.fillMaxSize()
             )
-            Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFF1D6).copy(alpha = 0.72f), Color(0xFFFEF3C7).copy(alpha = 0.78f), Color(0xFFF2F3F7)))))
+            Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(if (isDarkMode) listOf(Color(0xFF111827).copy(alpha = 0.88f), Color(0xFF1F2937).copy(alpha = 0.90f)) else listOf(Color(0xFFFFF1D6).copy(alpha = 0.72f), Color(0xFFFEF3C7).copy(alpha = 0.78f), Color(0xFFF2F3F7)))))
         }
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top
     ) {
-        TopBar(onMenu = { drawerOpen = true })
+        TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = { isDarkMode = !isDarkMode })
         MarqueeBar()
 
         // Balance card (web .card.balance)
@@ -1691,7 +1706,7 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
         OutlinedTextField(value = oldPw, onValueChange = { oldPw = it }, placeholder = { Text("စကားဝှက်အဟောင်း ထည့်ပါ") }, visualTransformation = if (oldPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { oldPwVisible = !oldPwVisible }) {
-                            Text(if (oldPwVisible) "🙈" else "👁", fontSize = 18.sp)
+                            Text(if (oldPwVisible) "◉" else "◎", fontSize = 18.sp)
                         }
                     }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
@@ -1699,7 +1714,7 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
         OutlinedTextField(value = newPw, onValueChange = { newPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထည့်ပါ") }, visualTransformation = if (newPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { newPwVisible = !newPwVisible }) {
-                            Text(if (newPwVisible) "🙈" else "👁", fontSize = 18.sp)
+                            Text(if (newPwVisible) "◉" else "◎", fontSize = 18.sp)
                         }
                     }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
@@ -1707,7 +1722,7 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
         OutlinedTextField(value = confirmPw, onValueChange = { confirmPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထပ်မံ ထည့်ပါ") }, visualTransformation = if (confirmPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { confirmPwVisible = !confirmPwVisible }) {
-                            Text(if (confirmPwVisible) "🙈" else "👁", fontSize = 18.sp)
+                            Text(if (confirmPwVisible) "◉" else "◎", fontSize = 18.sp)
                         }
                     }, singleLine = true, modifier = Modifier.fillMaxWidth())
         if (msg != null) {
@@ -2327,7 +2342,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                     visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { passwordVisible = !passwordVisible }) {
-                            Text(if (passwordVisible) "🙈" else "👁", fontSize = 18.sp)
+                            Text(if (passwordVisible) "◉" else "◎", fontSize = 18.sp)
                         }
                     },
                     keyboardOptions = KeyboardOptions(
