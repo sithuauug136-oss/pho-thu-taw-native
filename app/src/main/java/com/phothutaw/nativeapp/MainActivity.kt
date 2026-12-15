@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
@@ -55,6 +56,7 @@ import com.phothutaw.nativeapp.data.model.Bet
 import com.phothutaw.nativeapp.data.model.BetCalculator
 import com.phothutaw.nativeapp.data.model.BetSide
 import com.phothutaw.nativeapp.data.model.BetType
+import com.phothutaw.nativeapp.data.model.BetStatus
 import com.phothutaw.nativeapp.data.model.LoginRequest
 import com.phothutaw.nativeapp.data.model.Match
 import com.phothutaw.nativeapp.data.store.TokenStore
@@ -284,17 +286,17 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
     }
 
     // Compute potential payout
-    val potentialPayout: Long
-        get() {
-            if (selectedBets.isEmpty() || stake == 0L) return 0L
-            val decimalOdds = selectedBets.map { BetCalculator.hkToDec(it.price) }
-            return if (selectedTab == 0) { // Mix
-                BetCalculator.calculateMixPayout(stake, decimalOdds)
-            } else { // Single - use first bet
-                val first = selectedBets.first()
-                BetCalculator.calculateSinglePayout(stake, BetCalculator.hkToDec(first.price), first.match.big)
-            }
+    val potentialPayout: Long = if (selectedBets.isEmpty() || stake == 0L) {
+        0L
+    } else {
+        val decimalOdds = selectedBets.map { BetCalculator.hkToDec(it.price) }
+        if (selectedTab == 0) { // Mix
+            BetCalculator.calculateMixPayout(stake, decimalOdds)
+        } else { // Single - use first bet
+            val first = selectedBets.first()
+            BetCalculator.calculateSinglePayout(stake, BetCalculator.hkToDec(first.price), first.match.big)
         }
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         // Header
@@ -400,7 +402,7 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
 fun MatchCard(
     match: Match,
     selectedTab: Int,
-    selectedBets: androidx.compose.runtime.SnapshotStateList<SelectedBet>,
+    selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
     onToggle: (BetSide, Double, Int) -> Unit,
     isSelected: (BetSide) -> Boolean
 ) {
@@ -490,7 +492,6 @@ fun BetButton(
     Button(
         onClick = onClick,
         modifier = Modifier
-            .weight(1f, fill = true)
             .height(36.dp)
             .wrapContentWidth(),
         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
