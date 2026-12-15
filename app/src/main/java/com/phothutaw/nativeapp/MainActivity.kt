@@ -424,77 +424,92 @@ fun MatchCard(
     onToggle: (BetSide, Double, Int) -> Unit,
     isSelected: (BetSide) -> Boolean
 ) {
-    val handicapLabel = if (match.homeUpper) match.odds else -match.odds
-    val handicapText = if (handicapLabel > 0) "+$handicapLabel" else handicapLabel.toString()
+    // Web (555) badge rules: lineBadge shows on the GIVING side only.
+    // odds field IS the displayed handicap (goals); "=" when 0.
+    fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
+    val upBadge: String = if (match.odds == 0.0) "= " + fmtPrice(match.price)
+        else "${if (match.odds > 0) "${match.odds} " else ""}" + fmtPrice(match.price)
+    val ouBadgeText: String = "${fmtGoals(match.goalTotal)} " + fmtPrice(match.goalTotalPrice)
+    val isBig = match.big
+    val boxBg = if (isBig) Color(0xFF101828) else Color(0xFF9AA0A6)
+    val cellBg = if (isBig) Color(0xFF1D2939) else Color(0xFF7A828B)
+    val timeBg = if (isBig) Color(0xFF1D2939) else Color(0xFF4B5563)
+    val timeFg = if (isBig) Color(0xFFFDB022) else Color.White
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // League and time
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(match.time, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(8.dp))
-
-            // Home vs Away
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(horizontalAlignment = Alignment.Start) {
-                    Text(match.home, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    if (match.finished) {
-                        Text("${match.homeScore ?: 0} - ${match.awayScore ?: 0}", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
-                    }
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("vs", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("$handicapText  ${match.price}", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFFE11D2E))
-                    Text("O/U ${match.goalTotal}  ${match.goalTotalPrice}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(match.away, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+    Column(modifier = Modifier.fillMaxWidth()) {
+        // League head (grey strip, star, big pill)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFC7CCD1))
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("★", color = Color(0xFF12B76A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (isBig) {
+                Box(
+                    modifier = Modifier.background(Color(0xFFFDB022), RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text("ပွဲကြီး", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF7A2E0E))
                 }
             }
-            Spacer(Modifier.height(12.dp))
-
-            // Selection buttons
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Home button
-                BetButton(
-                    text = "Home",
+        }
+        // mbox
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(boxBg, RoundedCornerShape(6.dp))
+                .padding(bottom = 0.dp)
+        ) {
+            Text(
+                "ပွဲချိန် : " + formatMatchTime(match),
+                color = timeFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().background(timeBg).padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+            // HDP row: home | away
+            Row(modifier = Modifier.fillMaxWidth()) {
+                MCell(
+                    label = match.home,
+                    badge = if (match.homeUpper) upBadge else "",
                     selected = isSelected(BetSide.HOME),
-                    onClick = { onToggle(BetSide.HOME, match.odds, match.price) }
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onToggle(BetSide.HOME, match.odds, pickedPrice(match, BetSide.HOME)) }
                 )
-                // Away button
-                BetButton(
-                    text = "Away",
+                MCell(
+                    label = match.away,
+                    badge = if (match.homeUpper) "" else upBadge,
                     selected = isSelected(BetSide.AWAY),
-                    onClick = { onToggle(BetSide.AWAY, -match.odds, match.price) }
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onToggle(BetSide.AWAY, -match.odds, pickedPrice(match, BetSide.AWAY)) }
                 )
-                // Over button
-                BetButton(
-                    text = "Over ${match.goalTotal}",
+            }
+            // OU row: Over | badge | Under
+            Row(modifier = Modifier.fillMaxWidth()) {
+                MCell(
+                    label = "Over",
+                    badge = "",
                     selected = isSelected(BetSide.OVER),
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
                     onClick = { onToggle(BetSide.OVER, match.goalTotal, match.goalTotalPrice) }
                 )
-                // Under button
-                BetButton(
-                    text = "Under ${match.goalTotal}",
+                Box(
+                    modifier = Modifier.background(cellBg).padding(horizontal = 6.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(ouBadgeText, color = Color(0xFFFDE68A), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+                MCell(
+                    label = "Under",
+                    badge = "",
                     selected = isSelected(BetSide.UNDER),
-                    onClick = { onToggle(BetSide.UNDER, match.goalTotal, match.goalTotalPrice) }
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onToggle(BetSide.UNDER, match.goalTotal, pickedPriceOU(match)) }
                 )
             }
         }
@@ -502,23 +517,70 @@ fun MatchCard(
 }
 
 @Composable
-fun BetButton(
-    text: String,
+fun MCell(
+    label: String,
+    badge: String,
     selected: Boolean,
+    cellBg: Color,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier
-            .height(36.dp)
-            .wrapContentWidth(),
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-            containerColor = if (selected) Color(0xFFE11D2E) else MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
-        )
+    Box(
+        modifier = modifier
+            .background(if (selected) Color(0xFFF79009) else cellBg)
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Text(text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(
+                label,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (badge.isNotEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier.background(Color(0xFF12B76A), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp)
+                ) {
+                    Text(badge, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+            }
+        }
     }
+}
+
+fun fmtGoals(v: Double): String {
+    return if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
+}
+
+fun formatMatchTime(m: Match): String {
+    // Prefer stored display time; fall back to trimmed ISO startTime.
+    if (m.time.isNotBlank()) return m.time
+    return m.startTime.take(16).replace("T", " ")
+}
+
+fun pickedPrice(m: Match, side: BetSide): Int {
+    // Canonical price sits on the giving (badge) side. Receiver gets complement.
+    // Complement of HK price p: dec = hkToDec(p); hk' = -10000/p (stored as int here to match web pick()).
+    val canon = m.price
+    val givingIsHome = m.homeUpper
+    val pickedIsGiving = (side == BetSide.HOME && givingIsHome) || (side == BetSide.AWAY && !givingIsHome)
+    if (pickedIsGiving) return canon
+    if (canon == 0) return 0
+    return kotlin.math.round(-10000.0 / canon).toInt()
+}
+
+fun pickedPriceOU(m: Match): Int {
+    val canon = m.goalTotalPrice
+    if (canon == 0) return 0
+    return kotlin.math.round(-10000.0 / canon).toInt()
 }
 
 // ==================== Bet Slip Bar ====================
