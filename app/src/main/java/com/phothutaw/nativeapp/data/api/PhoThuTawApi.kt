@@ -54,7 +54,7 @@ object PhoThuTawApiProvider {
             .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
-        if (BuildConfig.DEBUG) {
+        if (true) { // test build: always BASIC logging (BuildConfig generation off)
             val logging = HttpLoggingInterceptor()
             logging.level = HttpLoggingInterceptor.Level.BASIC
             clientBuilder.addInterceptor(logging)
