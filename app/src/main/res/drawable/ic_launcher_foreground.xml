@@ -4,10 +4,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Red ring inside the adaptive safe zone (66dp centre): diameter 60dp fully visible -->
+    <!-- Red ring around the small logo (matches in-app logo: logo ~55% + ring just outside it).
+         Ring diameter 62dp (< 66dp safe zone) so launchers never crop it. -->
     <path
         android:strokeColor="#E11D2E"
-        android:strokeWidth="4"
+        android:strokeWidth="3.5"
         android:fillColor="#00000000"
-        android:pathData="M54,54m-30,0a30,30 0,1,1 60,0a30,30 0,1,1 -60,0" />
+        android:pathData="M54,54m-31,0a31,31 0,1,1 62,0a31,31 0,1,1 -62,0" />
 </vector>
