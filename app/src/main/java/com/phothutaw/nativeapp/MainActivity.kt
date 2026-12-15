@@ -5,6 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.item
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -58,10 +60,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.horizontalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.geometry.Offset
 import com.phothutaw.nativeapp.data.api.PhoThuTawApiProvider
 import com.phothutaw.nativeapp.data.model.Api555Response
@@ -148,6 +149,26 @@ val TOP_LEAGUES = listOf(
 )
 
 // ==================== Top Bar (web .top + .toprow) ====================
+
+
+@Composable
+fun MenuTile(icon: String, title: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier
+            .background(Color.White.copy(alpha = 0.88f), RoundedCornerShape(22.dp))
+            .border(1.5.dp, Color(0xFFFEE4E2), RoundedCornerShape(22.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 10.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(icon, fontSize = 28.sp)
+        Spacer(Modifier.height(6.dp))
+        Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), textAlign = TextAlign.Center)
+        if (sub.isNotEmpty()) {
+            Text(sub, fontSize = 11.sp, color = Color(0xFF667085), textAlign = TextAlign.Center)
+        }
+    }
+}
 
 @Composable
 fun TopBar(onMenu: () -> Unit) {
@@ -393,7 +414,6 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
                     if (existingIndex >= 0) selectedBets.removeAt(existingIndex)
                     else selectedBets.add(SelectedBet(match.id, side, odds, price, match))
                 },
-                isSelected = { side -> selectedBets.any { it.matchId == match.id && it.side == side } },
                 isLoading = isLoading
             )
         }
@@ -410,13 +430,11 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
                 onPlaceBet = {
                     if (stake <= 0) {
                         toastMessage = "လောင်းငွေထည့်ပါ"
-                        return@onPlaceBet
+                    } else if (selectedTab == 0 && selectedBets.size < 2) {
+                        toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ လိုပါသည်"
+                    } else {
+                        showConfirm = true
                     }
-                    if (selectedTab == 0 && selectedBets.size < 2) {
-                        toastMessage = "မောင်း ချက်နည်းတ ၂ ချက်ထက်မနဲ့"
-                        return@onPlaceBet
-                    }
-                    showConfirm = true
                 },
                 onHistoryClick = { onNavigate(Screen.History) },
                 onWalletClick = { onNavigate(Screen.Wallet) },
@@ -523,7 +541,6 @@ fun MatchesView(
     onRefresh: () -> Unit,
     selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
     onToggle: (BetSide, Double, Int, Match) -> Unit,
-    isSelected: (BetSide) -> Boolean,
     isLoading: Boolean
 ) {
     val scrollState = rememberScrollState()
@@ -601,7 +618,7 @@ fun MatchesView(
                 selected = selectedTab == 0,
                 onClick = { onTabChange(0) },
                 label = { Text("မောင်း", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
-                colors = androidx.compose.material3.FilterChipDefaults.colors(
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
                     selectedContainerColor = Color(0xFFE11D2E),
                     containerColor = Color.White.copy(alpha = 0.2f),
                     selectedLabelColor = Color.White,
@@ -613,7 +630,7 @@ fun MatchesView(
                 selected = selectedTab == 1,
                 onClick = { onTabChange(1) },
                 label = { Text("ဘော်ဒီ/ဂိုးပေါင်း", fontSize = 14.sp, fontWeight = FontWeight.Bold) },
-                colors = androidx.compose.material3.FilterChipDefaults.colors(
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
                     selectedContainerColor = Color(0xFFE11D2E),
                     containerColor = Color.White.copy(alpha = 0.2f),
                     selectedLabelColor = Color.White,
@@ -648,15 +665,13 @@ fun MatchesView(
                             MixMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
-                                onToggle = onToggle,
-                                isSelected = isSelected
+                                onToggle = onToggle
                             )
                         } else {
                             SingleMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
-                                onToggle = onToggle,
-                                isSelected = isSelected
+                                onToggle = onToggle
                             )
                         }
                     }
@@ -666,15 +681,13 @@ fun MatchesView(
                             MixMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
-                                onToggle = onToggle,
-                                isSelected = isSelected
+                                onToggle = onToggle
                             )
                         } else {
                             SingleMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
-                                onToggle = onToggle,
-                                isSelected = isSelected
+                                onToggle = onToggle
                             )
                         }
                     }
@@ -684,15 +697,13 @@ fun MatchesView(
                             MixMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
-                                onToggle = onToggle,
-                                isSelected = isSelected
+                                onToggle = onToggle
                             )
                         } else {
                             SingleMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
-                                onToggle = onToggle,
-                                isSelected = isSelected
+                                onToggle = onToggle
                             )
                         }
                     }
@@ -729,9 +740,9 @@ fun BigSectionHead(title: String) {
 fun MixMatchCard(
     match: Match,
     selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
-    onToggle: (BetSide, Double, Int, Match) -> Unit,
-    isSelected: (BetSide) -> Boolean
+    onToggle: (BetSide, Double, Int, Match) -> Unit
 ) {
+    val isSelected = { side: BetSide -> selectedBets.any { it.matchId == match.id && it.side == side } }
     val upBadge = lineBadge(match)
     val ouBadgeText = ouBadge(match)
     val isBig = match.big
@@ -915,9 +926,9 @@ fun MixCell(
 fun SingleMatchCard(
     match: Match,
     selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
-    onToggle: (BetSide, Double, Int, Match) -> Unit,
-    isSelected: (BetSide) -> Boolean
+    onToggle: (BetSide, Double, Int, Match) -> Unit
 ) {
+    val isSelected = { side: BetSide -> selectedBets.any { it.matchId == match.id && it.side == side } }
     // For single mode, web uses _singlePrice/_singleOdds etc if available; we use base fields
     val effPrice = match.price
     val effOdds = match.odds
@@ -1653,29 +1664,30 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
 
                 Button(
                     onClick = {
-                        if (isLoading) return@Button
-                        if (username.isBlank() || password.isBlank()) {
-                            error = "Enter username and password"
-                            return@Button
-                        }
-                        isLoading = true
-                        error = null
-                        scope.launch {
-                            try {
-                                val response = PhoThuTawApiProvider.getApi().login(LoginRequest(username, password))
-                                if (response.ok && response.token != null) {
-                                    try { TokenStore.init(context) } catch (e: Exception) { }
-                                    val store = TokenStore.get()
-                                    store.saveToken(response.token!!)
-                                    if (rememberMe) store.saveCredentials(username, password)
-                                    onLoginSuccess(response.token!!)
-                                } else {
-                                    error = response.error ?: "Login failed"
+                        if (!isLoading) {
+                            if (username.isBlank() || password.isBlank()) {
+                                error = "Enter username and password"
+                            } else {
+                                isLoading = true
+                                error = null
+                                scope.launch {
+                                    try {
+                                        val response = PhoThuTawApiProvider.getApi().login(LoginRequest(username, password))
+                                        if (response.ok && response.token != null) {
+                                            try { TokenStore.init(context) } catch (e: Exception) { }
+                                            val store = TokenStore.get()
+                                            store.saveToken(response.token!!)
+                                            if (rememberMe) store.saveCredentials(username, password)
+                                            onLoginSuccess(response.token!!)
+                                        } else {
+                                            error = response.error ?: "Login failed"
+                                        }
+                                    } catch (e: Exception) {
+                                        error = "Network error: " + e.message
+                                    } finally {
+                                        isLoading = false
+                                    }
                                 }
-                            } catch (e: Exception) {
-                                error = "Network error: " + e.message
-                            } finally {
-                                isLoading = false
                             }
                         }
                     },
