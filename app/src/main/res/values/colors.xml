@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand colors matching web app -->
+    <color name="red_primary">#E11D2E</color>
+    <color name="red_dark">#C8102E</color>
+    <color name="red_light">#FEF3F2</color>
+    <color name="red_border">#FECDCA</color>
+
+    <color name="green_primary">#12B76A</color>
+    <color name="green_light">#ECFDF3</color>
+    <color name="green_dark">#027A48</color>
+
+    <color name="amber_primary">#FDB022</color>
+    <color name="amber_light">#FFFAEB</color>
+    <color name="amber_dark">#B54708</color>
+
+    <color name="orange_primary">#F79009</color>
+
+    <!-- Neutral colors -->
+    <color name="white">#FFFFFF</color>
+    <color name="black">#101828</color>
+    <color name="ink">#101828</color>
+    <color name="muted">#667085</color>
+    <color name="line">#EAECF0</color>
+    <color name="background">#F2F3F7</color>
+    <color name="card_background">#FFFFFF</color>
+    <color name="glass">#D1FFFFFF</color>  <!-- ~82% white -->
+
+    <!-- Status colors -->
+    <color name="status_pending">#FDB022</color>
+    <color name="status_won">#12B76A</color>
+    <color name="status_lost">#E11D2E</color>
+    <color name="status_void">#667085</color>
+
+    <!-- Icon colors -->
+    <color name="ic_launcher_background">#E11D2E</color>
+    <color name="ic_launcher_foreground">#FFFFFF</color>
+</resources>
