@@ -1,14 +1,10 @@
 package com.phothutaw.nativeapp
 
-import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.viewModels
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,93 +15,83 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.text.ImeAction
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.phothutaw.nativeapp.data.api.ApiConfig
+import androidx.compose.foundation.layout.wrapContentWidth
 import com.phothutaw.nativeapp.data.api.PhoThuTawApiProvider
+import com.phothutaw.nativeapp.data.model.Api555Response
 import com.phothutaw.nativeapp.data.model.Bet
 import com.phothutaw.nativeapp.data.model.BetCalculator
 import com.phothutaw.nativeapp.data.model.BetSide
-import com.phothutaw.nativeapp.data.model.BetStatus
 import com.phothutaw.nativeapp.data.model.BetType
 import com.phothutaw.nativeapp.data.model.LoginRequest
 import com.phothutaw.nativeapp.data.model.Match
-import com.phothutaw.nativeapp.data.model.RawMatch
 import com.phothutaw.nativeapp.data.store.TokenStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonPrimitive
-import java.io.InputStreamReader
+import kotlinx.serialization.decodeFromString
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.TimeUnit
+import kotlin.math.roundToLong
+
+// Top-level data class for selected bets
+data class SelectedBet(
+    val matchId: Long,
+    val side: BetSide,
+    val odds: Double,
+    val price: Int,
+    val match: Match
+)
 
 class MainActivity : ComponentActivity() {
-    private val viewModel: MainViewModel by viewModels()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        TokenStore.init(this)
         setContent {
-            MaterialTheme {
+            MaterialTheme(
+                colorScheme = androidx.compose.material3.lightColorScheme(
+                    primary = Color(0xFFE11D2E)
+                )
+            ) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavHost(viewModel)
+                    App()
                 }
             }
         }
@@ -113,247 +99,44 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun AppNavHost(viewModel: MainViewModel) {
-    var currentScreen by remember { mutableStateOf<Screen>(Screen.Login) }
+fun App() {
+    var screen by remember { mutableStateOf<Screen>(Screen.Login) }
+    var token by remember { mutableStateOf<String?>(null) }
 
-    when (currentScreen) {
-        Screen.Login -> LoginScreen(onLoginSuccess = { currentScreen = Screen.Home })
-        Screen.Home -> HomeScreen(viewModel = viewModel, onNavigate = { currentScreen = it })
+    when (screen) {
+        Screen.Login -> LoginScreen(onLoginSuccess = { t ->
+            token = t
+            screen = Screen.Home
+        })
+        Screen.Home -> HomeScreen(token = token!!, onLogout = {
+            token = null
+            screen = Screen.Login
+        }, onNavigate = { screen = it })
+        Screen.History -> HistoryScreen(onBack = { screen = Screen.Home })
+        Screen.Wallet -> WalletScreen(onBack = { screen = Screen.Home })
     }
 }
 
-enum class Screen {
-    Login, Home, History, Wallet
-}
-
-// ==================== ViewModel ====================
-
-class MainViewModel : androidx.lifecycle.ViewModel() {
-    private val _matches = mutableStateListOf<Match>()
-    val matches: SnapshotStateList<Match> = _matches
-
-    private val _selectedBets = mutableStateListOf<Bet>()
-    val selectedBets: SnapshotStateList<Bet> = _selectedBets
-
-    private val _stake = mutableStateOf(0L)
-    val stake: Long get() = _stake.value
-    fun setStake(value: Long) { _stake.value = value }
-
-    private val _isLoading = mutableStateOf(false)
-    val isLoading: Boolean get() = _isLoading.value
-
-    private val _error = mutableStateOf<String?>(null)
-    val error: String? get() = _error.value
-
-    private val _betType = mutableStateOf(BetType.MIX)
-    val betType: BetType get() = _betType.value
-    fun setBetType(type: BetType) { _betType.value = type }
-
-    // History filter
-    private val _historyFilter = mutableStateOf(HistoryFilter.All)
-    val historyFilter: HistoryFilter get() = _historyFilter.value
-    fun setHistoryFilter(filter: HistoryFilter) { _historyFilter.value = filter }
-
-    // Wallet filter
-    private val _walletFilter = mutableStateOf(WalletFilter.All)
-    val walletFilter: WalletFilter get() = _walletFilter.value
-    fun setWalletFilter(filter: WalletFilter) { _walletFilter.value = filter }
-
-    init {
-        loadDemoMatches()
-        fetchMatches()
-    }
-
-    private fun loadDemoMatches() {
-        CoroutineScope(lifecycleScope.coroutineContext).launch {
-            try {
-                val inputStream = MainViewModel::class.java.classLoader.getResourceAsStream("demo_matches.json")
-                    ?: return@launch
-                val reader = InputStreamReader(inputStream)
-                val jsonText = reader.readText()
-                reader.close()
-                val json = Json.parseToJsonElement(jsonText)
-
-                val allMatches = json.jsonObject["all"]?.jsonObject?.get("matches")?.jsonArray
-                if (allMatches != null) {
-                    val parsed = allMatches.map { it.jsonObject }.map { obj ->
-                        RawMatch(
-                            id = obj["id"]?.jsonPrimitive?.content?.toLong() ?: 0,
-                            league = obj["league"]?.jsonPrimitive?.content ?: "",
-                            home = obj["home"]?.jsonPrimitive?.content ?: "",
-                            away = obj["away"]?.jsonPrimitive?.content ?: "",
-                            time = obj["time"]?.jsonPrimitive?.content ?: "",
-                            startTime = obj["startTime"]?.jsonPrimitive?.content ?: "",
-                            odds = obj["odds"]?.jsonPrimitive?.content?.toDouble() ?: 0.0,
-                            price = obj["price"]?.jsonPrimitive?.content?.toInt() ?: 0,
-                            homeUpper = obj["homeUpper"]?.jsonPrimitive?.content?.toBoolean() ?: false,
-                            goalTotal = obj["goalTotal"]?.jsonPrimitive?.content?.toDouble() ?: 0.0,
-                            goalTotalPrice = obj["goalTotalPrice"]?.jsonPrimitive?.content?.toInt() ?: 0,
-                            highTax = obj["highTax"]?.jsonPrimitive?.content?.toBoolean() ?: false,
-                            big = obj["big"]?.jsonPrimitive?.content?.toBoolean() ?: false,
-                            status = obj["status"]?.jsonPrimitive?.content ?: "open",
-                            result = obj["result"]?.jsonPrimitive?.content ?: "",
-                            homeScore = obj["homeScore"]?.jsonPrimitive?.content?.toInt() ?: 0,
-                            awayScore = obj["awayScore"]?.jsonPrimitive?.content?.toInt() ?: 0,
-                            finished = obj["finished"]?.jsonPrimitive?.content?.toBoolean() ?: false,
-                            homeMy = obj["homeMy"]?.jsonPrimitive?.content,
-                            awayMy = obj["awayMy"]?.jsonPrimitive?.content
-                        ).toMatch()
-                    }
-                    withContext(Dispatchers.Main) {
-                        _matches.clear()
-                        _matches.addAll(parsed)
-                    }
-                }
-            } catch (e: Exception) {
-                // Silently fail, will use empty list
-            }
-        }
-    }
-
-    private fun fetchMatches() {
-        _isLoading.value = true
-        _error.value = null
-
-        CoroutineScope(lifecycleScope.coroutineContext).launch {
-            try {
-                val response = withContext(Dispatchers.IO) {
-                    PhoThuTawApiProvider.getApi().getMatches()
-                }
-
-                if (response.isSuccessful) {
-                    response.body()?.let { apiResponse ->
-                        val allMatches = apiResponse.all?.matches?.map { it.toMatch() } ?: emptyList()
-                        withContext(Dispatchers.Main) {
-                            _matches.clear()
-                            _matches.addAll(allMatches)
-                            _isLoading.value = false
-                        }
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        _error.value = "Server error: ${response.code()}"
-                        _isLoading.value = false
-                    }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    _error.value = "Network error: ${e.message}"
-                    _isLoading.value = false
-                }
-            }
-        }
-    }
-
-    fun retryFetch() {
-        fetchMatches()
-    }
-
-    // Bet selection
-    fun toggleBet(match: Match, side: BetSide, odds: Double, price: Int) {
-        val existingIndex = _selectedBets.indexOfFirst { it.matchId == match.id && it.side == side }
-        if (existingIndex >= 0) {
-            _selectedBets.removeAt(existingIndex)
-        } else {
-            val bet = Bet(
-                matchId = match.id,
-                league = match.league,
-                home = match.home,
-                away = match.away,
-                side = side,
-                odds = odds,
-                price = price,
-                stake = 0,
-                betType = _betType.value
-            )
-            _selectedBets.add(bet)
-        }
-    }
-
-    fun isSelected(match: Match, side: BetSide): Boolean {
-        return _selectedBets.any { it.matchId == match.id && it.side == side }
-    }
-
-    fun clearAllBets() {
-        _selectedBets.clear()
-    }
-
-    fun removeBet(bet: Bet) {
-        _selectedBets.remove(bet)
-    }
-
-    // Combined odds calculation
-    val combinedOdds: Double
-        get() {
-            if (_selectedBets.isEmpty()) return 1.0
-            var combined = 1.0
-            for (bet in _selectedBets) {
-                combined *= BetCalculator.hkToDec(bet.price)
-            }
-            return combined
-        }
-
-    // Potential payout
-    val potentialPayout: Long
-        get() {
-            if (_selectedBets.isEmpty() || _stake.value == 0L) return 0L
-            if (_betType.value == BetType.MIX) {
-                return BetCalculator.calculateMixPayout(_stake.value, _selectedBets.map { BetCalculator.hkToDec(it.price) })
-            } else {
-                // Single: use first bet for calculation
-                val firstBet = _selectedBets.first()
-                val isBig = firstBet.matchId > 0 // placeholder, would need match lookup
-                return BetCalculator.calculateSinglePayout(_stake.value, BetCalculator.hkToDec(firstBet.price), isBig)
-            }
-        }
-
-    // Mock history data
-    val mockHistory: List<Bet> = listOf(
-        Bet(id = 1, matchId = 225272, league = "Liga Portugal 1", home = "Gil Vicente", away = "Sporting CP",
-            side = BetSide.HOME, odds = 1.0, price = 75, stake = 10000, betType = BetType.MIX,
-            timestamp = System.currentTimeMillis() - 86400000, status = BetStatus.WON, payout = 18500),
-        Bet(id = 2, matchId = 225273, league = "Argentine Division 1", home = "Rosario Central", away = "River Plate",
-            side = BetSide.AWAY, odds = 0.0, price = -55, stake = 5000, betType = BetType.SINGLE,
-            timestamp = System.currentTimeMillis() - 172800000, status = BetStatus.LOST, payout = 0),
-    )
-
-    // Mock wallet data
-    val mockWallet: List<WalletEntry> = listOf(
-        WalletEntry(1, "user1", "agent", 50000, "credit", "Agent filled", "Dec 10, 2024 14:30"),
-        WalletEntry(2, "user1", "system", -10000, "debit", "Bet placed", "Dec 10, 2024 14:35"),
-        WalletEntry(3, "user1", "system", 18500, "win", "Bet won", "Dec 11, 2024 10:00"),
-    )
-
-    data class WalletEntry(
-        val id: Long,
-        val user: String,
-        val by: String,
-        val amount: Long,
-        val type: String,
-        val note: String,
-        val date: String
-    )
-}
-
-enum class HistoryFilter { All, Pending, Won, Lost }
-enum class WalletFilter { All, Credit, Debit }
+enum class Screen { Login, Home, History, Wallet }
 
 // ==================== Login Screen ====================
 
 @Composable
-fun LoginScreen(onLoginSuccess: () -> Unit) {
+fun LoginScreen(onLoginSuccess: (String) -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var rememberMe by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     // Load saved credentials
     LaunchedEffect(Unit) {
-        username = TokenStore.getSavedUsername() ?: ""
-        password = TokenStore.getSavedPassword() ?: ""
-        rememberMe = TokenStore.getRememberMe()
+        val store = TokenStore.get()
+        username = store.getSavedUsername() ?: ""
+        password = store.getSavedPassword() ?: ""
+        rememberMe = store.getRememberMe()
     }
 
     Column(
@@ -365,149 +148,89 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
-            elevation = androidx.compose.foundation.layout.CardDefaults.cardElevation(defaultElevation = 8.dp)
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            )
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Logo
-                Icon(
-                    painter = androidx.compose.ui.res.painterResource(id = android.R.drawable.ic_menu_info_details),
-                    contentDescription = "App Logo",
-                    modifier = Modifier.size(80.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = stringResource(R.string.login_title),
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = stringResource(R.string.login_subtitle),
-                    fontSize = 16.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
-
-                error?.let { err ->
-                    Text(
-                        text = err,
-                        color = MaterialTheme.colorScheme.error,
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
-                    )
-                }
+                Text("Pho Thu Taw", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
+                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(24.dp))
 
                 OutlinedTextField(
                     value = username,
                     onValueChange = { username = it },
-                    label = { Text(stringResource(R.string.username_hint)) },
+                    label = { Text("Username") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Next),
-                    singleLine = true
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                 )
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
 
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.password_hint)) },
+                    label = { Text("Password") },
                     modifier = Modifier.fillMaxWidth(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                     singleLine = true,
-                    visualTransformation = androidx.compose.material3.PasswordVisualTransformation()
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    )
                 )
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
+                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.Start
                 ) {
-                    Checkbox(
-                        checked = rememberMe,
-                        onCheckedChange = { rememberMe = it }
-                    )
-                    Text(stringResource(R.string.remember_me))
+                    Checkbox(checked = rememberMe, onCheckedChange = { rememberMe = it })
+                    Text("Remember me")
                 }
-                androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(24.dp))
+                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
+
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                    androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
+                }
 
                 Button(
                     onClick = {
+                        if (isLoading) return@Button
                         if (username.isBlank() || password.isBlank()) {
-                            error = stringResource(R.string.login_error_invalid)
+                            error = "Enter username and password"
                             return@Button
                         }
                         isLoading = true
                         error = null
-                        performLogin(username, password, rememberMe, onLoginSuccess) {
-                            isLoading = false
-                            error = it
+                        scope.launch {
+                            try {
+                                val response = PhoThuTawApiProvider.getApi().login(LoginRequest(username, password))
+                                if (response.ok && response.token != null) {
+                                    val store = TokenStore.get()
+                                    store.saveToken(response.token!!)
+                                    if (rememberMe) {
+                                        store.saveCredentials(username, password)
+                                    }
+                                    onLoginSuccess(response.token!!)
+                                } else {
+                                    error = response.error ?: "Login failed"
+                                }
+                            } catch (e: Exception) {
+                                error = "Network error: ${e.message}"
+                            } finally {
+                                isLoading = false
+                            }
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !isLoading
                 ) {
-                    if (isLoading) {
-                        androidx.compose.material3.CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    } else {
-                        Text(stringResource(R.string.login_button))
-                    }
+                    Text(if (isLoading) "Logging in..." else "Login")
                 }
-            }
-        }
-    }
-}
-
-private fun performLogin(
-    username: String,
-    password: String,
-    rememberMe: Boolean,
-    onSuccess: () -> Unit,
-    onError: (String) -> Unit
-) {
-    CoroutineScope(androidx.lifecycle.lifecycleScope.coroutineContext).launch {
-        try {
-            val response = withContext(Dispatchers.IO) {
-                PhoThuTawApiProvider.getApi().login(LoginRequest(username, password))
-            }
-
-            if (response.isSuccessful) {
-                response.body()?.let { body ->
-                    if (body.ok && body.token != null) {
-                        TokenStore.saveToken(body.token!!)
-                        if (rememberMe) {
-                            TokenStore.saveCredentials(username, password)
-                        } else {
-                            TokenStore.clearCredentials()
-                        }
-                        withContext(Dispatchers.Main) {
-                            onSuccess()
-                        }
-                    } else {
-                        withContext(Dispatchers.Main) {
-                            onError(body.error ?: "Login failed")
-                        }
-                    }
-                }
-            } else {
-                withContext(Dispatchers.Main) {
-                    onError("Server error: ${response.code()}")
-                }
-            }
-        } catch (e: Exception) {
-            withContext(Dispatchers.Main) {
-                onError("Network error: ${e.message}")
             }
         }
     }
@@ -516,582 +239,418 @@ private fun performLogin(
 // ==================== Home Screen ====================
 
 @Composable
-fun HomeScreen(viewModel: MainViewModel, onNavigate: (Screen) -> Unit) {
+fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit) {
+    var matches by remember { mutableStateOf<List<Match>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf(0) } // 0 = Mix, 1 = Single
-    val tabs = listOf(stringResource(R.string.tab_mix), stringResource(R.string.tab_single))
+    val selectedBets = remember { mutableStateListOf<SelectedBet>() }
+    var stake by remember { mutableStateOf(0L) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                actions = {
-                    IconButton(onClick = { viewModel.retryFetch() }) {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Filled.Refresh,
-                            contentDescription = "Refresh"
-                        )
-                    }
-                    IconButton(onClick = { onNavigate(Screen.History) }) {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Filled.History,
-                            contentDescription = "History"
-                        )
-                    }
-                    IconButton(onClick = { onNavigate(Screen.Wallet) }) {
-                        Icon(
-                            imageVector = androidx.compose.material.icons.Icons.Filled.AccountBalanceWallet,
-                            contentDescription = "Wallet"
-                        )
-                    }
+    // Fetch matches
+    LaunchedEffect(Unit) {
+        isLoading = true
+        error = null
+        scope.launch {
+            try {
+                val response = withContext(Dispatchers.IO) {
+                    PhoThuTawApiProvider.getApi().getMatches()
                 }
-            )
-        },
-        bottomBar = {
-            if (viewModel.selectedBets.isNotEmpty()) {
-                BetSlipBar(viewModel = viewModel)
+                val allMatches = response.all?.matches ?: emptyList()
+                if (allMatches.isNotEmpty()) {
+                    matches = allMatches
+                } else {
+                    // Fallback to demo
+                    val jsonText = context.assets.open("demo_matches.json").bufferedReader().use { it.readText() }
+                    val demoResponse = Json.decodeFromString<Api555Response>(jsonText)
+                    matches = demoResponse.all?.matches ?: emptyList()
+                }
+            } catch (e: Exception) {
+                error = "Network error: ${e.message}"
+                // Try demo fallback
+                try {
+                    val jsonText = context.assets.open("demo_matches.json").bufferedReader().use { it.readText() }
+                    val demoResponse = Json.decodeFromString<Api555Response>(jsonText)
+                    matches = demoResponse.all?.matches ?: emptyList()
+                } catch (e2: Exception) {
+                    error = "Failed to load data"
+                }
+            } finally {
+                isLoading = false
             }
         }
-    ) { padding ->
-        Column(
+    }
+
+    // Compute potential payout
+    val potentialPayout: Long
+        get() {
+            if (selectedBets.isEmpty() || stake == 0L) return 0L
+            val decimalOdds = selectedBets.map { BetCalculator.hkToDec(it.price) }
+            return if (selectedTab == 0) { // Mix
+                BetCalculator.calculateMixPayout(stake, decimalOdds)
+            } else { // Single - use first bet
+                val first = selectedBets.first()
+                BetCalculator.calculateSinglePayout(stake, BetCalculator.hkToDec(first.price), first.match.big)
+            }
+        }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Header
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Tab Row
-            ScrollableTabRow(
-                selectedTabIndex = selectedTab,
-                onTabSelected = { index ->
-                    selectedTab = index
-                    viewModel.setBetType(if (index == 0) BetType.MIX else BetType.SINGLE)
-                },
-                modifier = Modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                indicatorColor = MaterialTheme.colorScheme.primary,
-                dividerColor = MaterialTheme.colorScheme.outlineVariant
-            ) { tabs.forEachIndexed { index, title ->
-                Tab(
-                    selected = selectedTab == index,
-                    onClick = { },
-                    text = { Text(text = title, fontWeight = FontWeight.Medium) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-            }
+            Text("Matches", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onLogout) { Text("Logout") }
+        }
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
+        // TabRow for Mix/Single
+        TabRow(
+            selectedTabIndex = selectedTab,
+            modifier = Modifier.fillMaxWidth(),
+            indicator = { /* default indicator */ }
+        ) {
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { selectedTab = 0; selectedBets.clear() },
+                text = { Text("Mix") }
+            )
+            Tab(
+                selected = selectedTab == 1,
+                onClick = { selectedTab = 1; selectedBets.clear() },
+                text = { Text("Single") }
+            )
+        }
 
-            // Content
-            if (viewModel.isLoading && viewModel.matches.isEmpty()) {
-                LoadingIndicator()
-            } else if (viewModel.error != null && viewModel.matches.isEmpty()) {
-                ErrorView(message = viewModel.error!!, onRetry = { viewModel.retryFetch() })
-            } else {
-                MatchListScreen(
-                    matches = viewModel.matches,
-                    selectedTab = selectedTab,
-                    viewModel = viewModel
-                )
+        // Match list
+        if (isLoading) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        } else if (matches.isEmpty()) {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("No matches available")
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 120.dp), // space for slip bar
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(matches) { match ->
+                    MatchCard(
+                        match = match,
+                        selectedTab = selectedTab,
+                        selectedBets = selectedBets,
+                        onToggle = { side, odds, price ->
+                            val existingIndex = selectedBets.indexOfFirst { it.matchId == match.id && it.side == side }
+                            if (existingIndex >= 0) {
+                                selectedBets.removeAt(existingIndex)
+                            } else {
+                                selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                            }
+                        },
+                        isSelected = { side ->
+                            selectedBets.any { it.matchId == match.id && it.side == side }
+                        }
+                    )
+                }
+            }
+        }
+
+        // Bottom slip bar
+        if (selectedBets.isNotEmpty()) {
+            BetSlipBar(
+                selectedCount = selectedBets.size,
+                stake = stake,
+                onStakeChange = { stake = it },
+                potentialPayout = potentialPayout,
+                onClear = { selectedBets.clear() },
+                onHistoryClick = { onNavigate(Screen.History) },
+                onWalletClick = { onNavigate(Screen.Wallet) }
+            )
+        }
+
+        error?.let {
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
             }
         }
     }
-}
-
-@Composable
-fun LoadingIndicator() {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        androidx.compose.material3.CircularProgressIndicator()
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
-        Text("Loading matches…")
-    }
-}
-
-@Composable
-fun ErrorView(message: String, onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(text = message, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, modifier = Modifier.padding(24.dp))
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
-        Button(onClick = onRetry) { Text("Retry") }
-    }
-}
-
-@Composable
-fun MatchListScreen(
-    matches: List<Match>,
-    selectedTab: Int,
-    viewModel: MainViewModel
-) {
-    // Group by league
-    val grouped = matches.groupBy { it.league }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp, 8.dp)
-    ) {
-        grouped.forEach { (league, leagueMatches) ->
-            item {
-                LeagueHeader(leagueName = league)
-            }
-            items(leagueMatches) { match ->
-                MatchCard(
-                    match = match,
-                    betType = if (selectedTab == 0) BetType.MIX else BetType.SINGLE,
-                    isSelected = { side -> viewModel.isSelected(match, side) },
-                    onSelect = { side, odds, price -> viewModel.toggleBet(match, side, odds, price) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun LeagueHeader(leagueName: String) {
-    Text(
-        text = leagueName,
-        fontSize = 14.sp,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp, horizontal = 4.dp)
-    )
 }
 
 @Composable
 fun MatchCard(
     match: Match,
-    betType: BetType,
-    isSelected: (BetSide) -> Boolean,
-    onSelect: (BetSide, Double, Int) -> Unit
+    selectedTab: Int,
+    selectedBets: androidx.compose.runtime.SnapshotStateList<SelectedBet>,
+    onToggle: (BetSide, Double, Int) -> Unit,
+    isSelected: (BetSide) -> Boolean
 ) {
-    val timeText = if (match.time.isNotBlank()) match.time else formatTime(match.startTime)
+    val handicapLabel = if (match.homeUpper) match.odds else -match.odds
+    val handicapText = if (handicapLabel > 0) "+$handicapLabel" else handicapLabel.toString()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = androidx.compose.foundation.layout.CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = if (match.finished) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surface
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            // Time and status row
+        Column(modifier = Modifier.padding(16.dp)) {
+            // League and time
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(match.time, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
+
+            // Home vs Away
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = timeText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (match.finished) {
-                    Text(
-                        text = "FT ${match.homeScore} - ${match.awayScore}",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.match_status_open),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                Column(horizontalAlignment = Alignment.Start) {
+                    Text(match.home, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    if (match.finished) {
+                        Text("${match.homeScore ?: 0} - ${match.awayScore ?: 0}", fontSize = 14.sp, color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("vs", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("$handicapText  ${match.price}", fontSize = 14.sp, fontWeight = FontWeight.Medium, color = Color(0xFFE11D2E))
+                    Text("O/U ${match.goalTotal}  ${match.goalTotalPrice}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(match.away, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                 }
             }
+            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
 
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(8.dp))
-
-            // Teams row
+            // Selection buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                // Home team
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = match.home,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    match.homeMy?.let {
-                        Text(text = it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-
-                // Center: Handicap & Over/Under
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
-                    // Handicap
-                    Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "HDP", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(4.dp))
-                        HandicapBadge(
-                            text = match.handicapText,
-                            isHomeUpper = match.isHomeUpper,
-                            selected = isSelected(if (match.isHomeUpper) BetSide.HOME else BetSide.AWAY),
-                            onClick = { onSelect(if (match.isHomeUpper) BetSide.HOME else BetSide.AWAY, match.odds, match.price) }
-                        )
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = formatPrice(match.price),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (match.price >= 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
-                        )
-                    }
-                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
-
-                    // Over/Under
-                    Row(horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        Text(text = "O/U", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(4.dp))
-                        HandicapBadge(
-                            text = match.overUnderLabel.toString(),
-                            isHomeUpper = false,
-                            selected = isSelected(BetSide.OVER),
-                            onClick = { onSelect(BetSide.OVER, match.overUnderLabel, match.overUnderPrice) }
-                        )
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = formatPrice(match.overUnderPrice),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (match.overUnderPrice >= 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
-                        )
-                        androidx.compose.foundation.layout.Spacer(modifier = Modifier.width(4.dp))
-                        HandicapBadge(
-                            text = match.overUnderLabel.toString(),
-                            isHomeUpper = false,
-                            selected = isSelected(BetSide.UNDER),
-                            onClick = { onSelect(BetSide.UNDER, match.overUnderLabel, match.overUnderPrice) }
-                        )
-                    }
-                }
-
-                // Away team
-                Column(horizontalAlignment = Alignment.Start) {
-                    Text(
-                        text = match.away,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Start
-                    )
-                    match.awayMy?.let {
-                        Text(text = it, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start)
-                    }
-                }
+                // Home button
+                BetButton(
+                    text = "Home",
+                    selected = isSelected(BetSide.HOME),
+                    onClick = { onToggle(BetSide.HOME, match.odds, match.price) }
+                )
+                // Away button
+                BetButton(
+                    text = "Away",
+                    selected = isSelected(BetSide.AWAY),
+                    onClick = { onToggle(BetSide.AWAY, -match.odds, match.price) }
+                )
+                // Over button
+                BetButton(
+                    text = "Over ${match.goalTotal}",
+                    selected = isSelected(BetSide.OVER),
+                    onClick = { onToggle(BetSide.OVER, match.goalTotal, match.goalTotalPrice) }
+                )
+                // Under button
+                BetButton(
+                    text = "Under ${match.goalTotal}",
+                    selected = isSelected(BetSide.UNDER),
+                    onClick = { onToggle(BetSide.UNDER, match.goalTotal, match.goalTotalPrice) }
+                )
             }
         }
     }
 }
 
 @Composable
-fun HandicapBadge(
+fun BetButton(
     text: String,
-    isHomeUpper: Boolean,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val backgroundColor = if (selected) {
-        MaterialTheme.colorScheme.primary
-    } else if (text.startsWith("+") || text.startsWith("-")) {
-        if (text.startsWith("-")) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-
-    val textColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-
-    androidx.compose.material3.Text(
-        text = text,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Bold,
-        color = textColor,
+    Button(
+        onClick = onClick,
         modifier = Modifier
-            .padding(horizontal = 8.dp, vertical = 4.dp)
-            .background(
-                color = backgroundColor,
-                shape = RoundedCornerShape(8.dp)
-            )
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .wrapContentWidth(Alignment.CenterHorizontally)
-    )
-}
-
-private fun formatPrice(price: Int): String {
-    return if (price >= 0) "+$price" else price.toString()
-}
-
-private fun formatTime(isoTime: String): String {
-    return try {
-        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US)
-        format.timeZone = java.util.TimeZone.getTimeZone("UTC")
-        val date = format.parse(isoTime)
-        val outputFormat = SimpleDateFormat("dd-MM-yyyy hh:mm a", Locale.US)
-        outputFormat.timeZone = java.util.TimeZone.getDefault()
-        outputFormat.format(date)
-    } catch (e: Exception) {
-        isoTime
+            .weight(1f, fill = true)
+            .height(36.dp)
+            .wrapContentWidth(),
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+            containerColor = if (selected) Color(0xFFE11D2E) else MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+        )
+    ) {
+        Text(text, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 // ==================== Bet Slip Bar ====================
 
 @Composable
-fun BetSlipBar(viewModel: MainViewModel) {
-    val betType = viewModel.betType
-    val combinedOdds = viewModel.combinedOdds
-    val potentialPayout = viewModel.potentialPayout
-    val stake = viewModel.stake
-
-    Surface(
+fun BetSlipBar(
+    selectedCount: Int,
+    stake: Long,
+    onStakeChange: (Long) -> Unit,
+    potentialPayout: Long,
+    onClear: () -> Unit,
+    onHistoryClick: () -> Unit,
+    onWalletClick: () -> Unit
+) {
+    androidx.compose.foundation.layout.Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(120.dp)
-            .padding(bottom = 8.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shadowElevation = 8.dp
+            .height(110.dp)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(16.dp)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp)
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center
         ) {
-            // Selected bets count and combined odds
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "${viewModel.selectedBets.size} selection(s)",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = "Combined: ${"%.2f".format(combinedOdds)}",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                Text("$selectedCount selection(s)", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text("Potential: ${formatNumber(potentialPayout)}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
             }
+            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
 
-            // Commission info
-            Text(
-                text = if (betType == BetType.MIX) {
-                    stringResource(R.string.slip_mix_commission)
-                } else {
-                    // Single commission depends on match
-                    stringResource(R.string.slip_single_commission_small)
-                },
-                fontSize = 11.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // Stake input and payout
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedTextField(
                     value = stake.toString(),
-                    onValueChange = { viewModel.setStake(it.toLongOrNull() ?: 0L) },
-                    label = { Text(stringResource(R.string.slip_stake_hint)) },
-                    modifier = Modifier.width(100.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true
+                    onValueChange = { v -> onStakeChange(v.toLongOrNull() ?: 0L) },
+                    label = { Text("Stake") },
+                    modifier = Modifier.weight(1f, fill = true).width(0.dp),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
-
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        text = stringResource(R.string.slip_potential_payout),
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Button(
+                    onClick = onClear,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
                     )
-                    Text(
-                        text = "Ks ${formatNumber(potentialPayout)}",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+                ) { Text("Clear") }
             }
+            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
 
-            // Action buttons
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
-                    onClick = { viewModel.clearAllBets() },
-                    modifier = Modifier.weight(1f),
-                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                    )
-                ) {
-                    Text(stringResource(R.string.slip_clear_all), fontSize = 12.sp)
-                }
-                Button(
-                    onClick = { /* place bet */ },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.slip_place_bet), fontSize = 12.sp)
-                }
+                TextButton(onClick = onHistoryClick) { Text("History") }
+                TextButton(onClick = onWalletClick) { Text("Wallet") }
             }
         }
     }
-}
-
-private fun formatNumber(num: Long): String {
-    return java.text.NumberFormat.getNumberInstance(Locale.US).format(num)
 }
 
 // ==================== History Screen ====================
 
 @Composable
-fun HistoryScreen(viewModel: MainViewModel, onBack: () -> Unit) {
-    val filter = viewModel.historyFilter
-    val filteredBets = viewModel.mockHistory.filter { bet ->
-        when (filter) {
-            HistoryFilter.All -> true
-            HistoryFilter.Pending -> bet.status == BetStatus.PENDING
-            HistoryFilter.Won -> bet.status == BetStatus.WON
-            HistoryFilter.Lost -> bet.status == BetStatus.LOST
-        }
-    }
+fun HistoryScreen(onBack: () -> Unit) {
+    var filter by remember { mutableStateOf(HistoryFilter.All) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.history_title)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(androidx.compose.material.icons.Icons.Filled.ArrowBack, "") } },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                actions = {
-                    ExposedDropdownMenuBox(
-                        modifier = Modifier.padding(end = 8.dp)
-                    ) { expanded, onExpandedChange ->
-                        val selectedText = when (filter) {
-                            HistoryFilter.All -> stringResource(R.string.history_filter_all)
-                            HistoryFilter.Pending -> stringResource(R.string.history_filter_pending)
-                            HistoryFilter.Won -> stringResource(R.string.history_filter_won)
-                            HistoryFilter.Lost -> stringResource(R.string.history_filter_lost)
-                        }
-                        androidx.compose.material3.MenuAnchor(
-                            expanded = expanded,
-                            onClick = onExpandedChange
-                        ) {
-                            Text(text = selectedText, modifier = Modifier.padding(16.dp))
-                        }
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { onExpandedChange(false) }
-                        ) {
-                            listOf(HistoryFilter.All, HistoryFilter.Pending, HistoryFilter.Won, HistoryFilter.Lost).forEach { f ->
-                                val text = when (f) {
-                                    HistoryFilter.All -> stringResource(R.string.history_filter_all)
-                                    HistoryFilter.Pending -> stringResource(R.string.history_filter_pending)
-                                    HistoryFilter.Won -> stringResource(R.string.history_filter_won)
-                                    HistoryFilter.Lost -> stringResource(R.string.history_filter_lost)
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(text) },
-                                    onClick = { viewModel.setHistoryFilter(f); onExpandedChange(false) }
-                                )
-                            }
-                        }
-                    }
-                }
-            )
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("History", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onBack) { Text("Back") }
         }
-    ) { padding ->
-        if (filteredBets.isEmpty()) {
-            EmptyState(text = stringResource(R.string.history_empty))
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(filteredBets) { bet ->
-                    BetHistoryCard(bet = bet)
+
+        // Filter chips
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            HistoryFilter.values().forEach { f ->
+                FilterChip(
+                    selected = filter == f,
+                    onClick = { filter = f },
+                    label = { Text(f.name) }
+                )
+            }
+        }
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(mockHistory) { bet ->
+                if (filter == HistoryFilter.All || filter == HistoryFilter.Pending && bet.status == BetStatus.PENDING ||
+                    filter == HistoryFilter.Won && bet.status == BetStatus.WON ||
+                    filter == HistoryFilter.Lost && bet.status == BetStatus.LOST) {
+                    BetHistoryItem(bet = bet)
                 }
             }
         }
     }
 }
 
-@Composable
-fun BetHistoryCard(bet: Bet) {
-    val statusColor = when (bet.status) {
-        BetStatus.WON -> MaterialTheme.colorScheme.tertiary
-        BetStatus.LOST -> MaterialTheme.colorScheme.error
-        BetStatus.PENDING -> MaterialTheme.colorScheme.primary
-        BetStatus.VOID -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
+enum class HistoryFilter { All, Pending, Won, Lost }
 
+@Composable
+fun BetHistoryItem(bet: Bet) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = androidx.compose.foundation.layout.CardDefaults.cardElevation(defaultElevation = 1.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = bet.league, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(text = formatDate(bet.timestamp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${bet.league} - ${bet.home} vs ${bet.away}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text(formatDate(bet.timestamp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
-            Text(text = "${bet.home} vs ${bet.away}", fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
+            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
+                Text("${bet.side.name} @ ${bet.price}", fontSize = 13.sp)
                 Text(
-                    text = "${bet.side.name} @ ${formatPrice(bet.price)}",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = if (bet.payout != null && bet.payout!! > 0) "+Ks ${formatNumber(bet.payout!!)}" else "-Ks ${formatNumber(bet.stake)}",
+                    when (bet.status) {
+                        BetStatus.WON -> "WON +${formatNumber(bet.payout ?: 0)}"
+                        BetStatus.LOST -> "LOST"
+                        else -> "PENDING"
+                    },
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = statusColor
+                    color = when (bet.status) {
+                        BetStatus.WON -> Color.Green
+                        BetStatus.LOST -> Color.Red
+                        else -> MaterialTheme.colorScheme.primary
+                    }
                 )
             }
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = bet.status.name,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = statusColor
-            )
         }
     }
 }
@@ -1099,161 +658,108 @@ fun BetHistoryCard(bet: Bet) {
 // ==================== Wallet Screen ====================
 
 @Composable
-fun WalletScreen(viewModel: MainViewModel, onBack: () -> Unit) {
-    val filter = viewModel.walletFilter
-    val filteredWallet = viewModel.mockWallet.filter { entry ->
-        when (filter) {
-            WalletFilter.All -> true
-            WalletFilter.Credit -> entry.amount > 0
-            WalletFilter.Debit -> entry.amount < 0
-        }
-    }
+fun WalletScreen(onBack: () -> Unit) {
+    var filter by remember { mutableStateOf(WalletFilter.All) }
 
-    val balance = viewModel.mockWallet.sumOf { it.amount }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.wallet_title)) },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(androidx.compose.material.icons.Icons.Filled.ArrowBack, "") } },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary
-                ),
-                actions = {
-                    ExposedDropdownMenuBox(modifier = Modifier.padding(end = 8.dp)) { expanded, onExpandedChange ->
-                        val selectedText = when (filter) {
-                            WalletFilter.All -> stringResource(R.string.wallet_filter_all)
-                            WalletFilter.Credit -> stringResource(R.string.wallet_filter_credit)
-                            WalletFilter.Debit -> stringResource(R.string.wallet_filter_debit)
-                        }
-                        androidx.compose.material3.MenuAnchor(
-                            expanded = expanded,
-                            onClick = onExpandedChange
-                        ) {
-                            Text(text = selectedText, modifier = Modifier.padding(16.dp))
-                        }
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { onExpandedChange(false) }
-                        ) {
-                            listOf(WalletFilter.All, WalletFilter.Credit, WalletFilter.Debit).forEach { f ->
-                                val text = when (f) {
-                                    WalletFilter.All -> stringResource(R.string.wallet_filter_all)
-                                    WalletFilter.Credit -> stringResource(R.string.wallet_filter_credit)
-                                    WalletFilter.Debit -> stringResource(R.string.wallet_filter_debit)
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(text) },
-                                    onClick = { viewModel.setWalletFilter(f); onExpandedChange(false) }
-                                )
-                            }
-                        }
-                    }
-                }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier.fillMaxSize().padding(padding)
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            // Balance Card
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                colors = androidx.compose.material3.CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
+            Text("Wallet", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onBack) { Text("Back") }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            WalletFilter.values().forEach { f ->
+                FilterChip(
+                    selected = filter == f,
+                    onClick = { filter = f },
+                    label = { Text(f.name) }
                 )
-            ) {
-                Column(
-                    modifier = Modifier.padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(text = stringResource(R.string.wallet_balance), fontSize = 14.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                    Text(
-                        text = "Ks ${formatNumber(balance)}",
-                        fontSize = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
             }
+        }
 
-            // Transactions
-            Text(
-                text = stringResource(R.string.wallet_entries),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(16.dp, 8.dp)
-            )
-
-            if (filteredWallet.isEmpty()) {
-                EmptyState(text = stringResource(R.string.wallet_empty), modifier = Modifier.fillMaxSize())
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(padding).weight(1f),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(filteredWallet) { entry ->
-                        WalletEntryCard(entry = entry)
-                    }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(16.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(mockWallet) { entry ->
+                if (filter == WalletFilter.All || filter == WalletFilter.Credit && entry.amount > 0 ||
+                    filter == WalletFilter.Debit && entry.amount < 0) {
+                    WalletItem(entry = entry)
                 }
             }
         }
     }
 }
 
-@Composable
-fun WalletEntryCard(entry: MainViewModel.WalletEntry) {
-    val isCredit = entry.amount > 0
-    val amountColor = if (isCredit) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
-    val amountPrefix = if (isCredit) "+" else ""
+enum class WalletFilter { All, Credit, Debit }
 
+@Composable
+fun WalletItem(entry: com.phothutaw.nativeapp.data.model.WalletEntry) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = androidx.compose.foundation.layout.CardDefaults.cardElevation(defaultElevation = 1.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = entry.note, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text("${entry.type} - ${entry.note}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text(
-                    text = "${amountPrefix}Ks ${formatNumber(entry.amount.absoluteValue)}",
+                    if (entry.amount > 0) "+${formatNumber(entry.amount)}" else formatNumber(entry.amount).toString(),
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Bold,
-                    color = amountColor
+                    color = if (entry.amount > 0) Color.Green else Color.Red
                 )
             }
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(4.dp))
+            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "${entry.type} by ${entry.by}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(text = entry.date, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("By: ${entry.by}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(entry.date, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
-@Composable
-fun EmptyState(text: String, modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Icon(
-            imageVector = androidx.compose.material.icons.Icons.Filled.Inbox,
-            contentDescription = "",
-            modifier = Modifier.size(64.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-        )
-        androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(16.dp))
-        Text(text = text, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 16.sp, textAlign = TextAlign.Center)
-    }
+// ==================== Mock Data ====================
+
+val mockHistory = listOf(
+    Bet(
+        id = 1, matchId = 225272, league = "Liga Portugal 1", home = "Gil Vicente", away = "Sporting CP",
+        side = BetSide.HOME, odds = 1.0, price = 75, stake = 10000, betType = BetType.MIX,
+        timestamp = System.currentTimeMillis() - 86400000, status = BetStatus.WON, payout = 18500
+    ),
+    Bet(
+        id = 2, matchId = 225273, league = "Argentine Division 1", home = "Rosario Central", away = "River Plate",
+        side = BetSide.AWAY, odds = 0.0, price = -55, stake = 5000, betType = BetType.SINGLE,
+        timestamp = System.currentTimeMillis() - 172800000, status = BetStatus.LOST, payout = 0
+    )
+)
+
+val mockWallet = listOf(
+    com.phothutaw.nativeapp.data.model.WalletEntry(1, "user1", "agent", 50000, "credit", "Agent filled", formatDate(System.currentTimeMillis() - 86400000)),
+    com.phothutaw.nativeapp.data.model.WalletEntry(2, "user1", "system", -10000, "debit", "Bet placed", formatDate(System.currentTimeMillis() - 172800000)),
+    com.phothutaw.nativeapp.data.model.WalletEntry(3, "user1", "system", 18500, "win", "Bet won", formatDate(System.currentTimeMillis() - 86400000))
+)
+
+// ==================== Helpers ====================
+
+private fun formatNumber(n: Long): String {
+    return java.text.NumberFormat.getNumberInstance(Locale.US).format(n)
+}
+
+private fun formatDate(timestamp: Long): String {
+    return SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.US).format(Date(timestamp))
 }
