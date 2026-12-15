@@ -123,6 +123,11 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App() {
     var screen by remember { mutableStateOf<Screen>(Screen.Login) }
+    // Android system Back must NOT exit the app from inner screens.
+    // Login -> exit allowed (default). Any other screen -> go Home.
+    androidx.activity.compose.BackHandler(enabled = screen != Screen.Login) {
+        screen = Screen.Home
+    }
     var token by remember { mutableStateOf<String?>(null) }
     var detailMatch by remember { mutableStateOf<Match?>(null) }
 
@@ -335,6 +340,7 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
     val bigMatches = sortedMatches.filter { it.big }
     val smallMatches = sortedMatches.filter { !it.big }
 
+    Box(modifier = Modifier.fillMaxSize().background(if (viewMode == ViewMode.Menu) Color(0xFFFBEED3) else Color(0xFFF2F3F7))) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top
@@ -432,8 +438,8 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
             )
         }
 
-        // Bottom Bet Slip Bar (web .bottomBar) - always visible after login
-        run {
+        // Bottom Bet Slip Bar (web .bottomBar) - ONLY on Mix/Single matches views (web showView)
+        if (viewMode == ViewMode.Matches) {
             BetSlipBar(
                 selectedCount = selectedBets.size,
                 selectedTab = selectedTab,
@@ -567,6 +573,8 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
             )
         }
     }
+}
+
 }
 
 enum class ViewMode { Menu, Matches }
@@ -876,6 +884,7 @@ fun MixMatchCard(
             Row(modifier = Modifier.fillMaxWidth()) {
                 MixCell(
                     label = match.home,
+                    modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) upBadge else "",
                     selected = isSelected(BetSide.HOME),
                     cellBg = cellBg,
@@ -885,6 +894,7 @@ fun MixMatchCard(
                 )
                 MixCell(
                     label = match.away,
+                    modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) "" else upBadge,
                     selected = isSelected(BetSide.AWAY),
                     cellBg = cellBg,
@@ -898,6 +908,7 @@ fun MixMatchCard(
             Row(modifier = Modifier.fillMaxWidth()) {
                 MixCell(
                     label = "Over",
+                    modifier = Modifier.weight(1f),
                     badge = "",
                     selected = isSelected(BetSide.OVER),
                     cellBg = cellBg,
@@ -930,6 +941,7 @@ fun MixMatchCard(
                 }
                 MixCell(
                     label = "Under",
+                    modifier = Modifier.weight(1f),
                     badge = "",
                     selected = isSelected(BetSide.UNDER),
                     cellBg = cellBg,
@@ -950,10 +962,11 @@ fun MixCell(
     cellBg: Color,
     dividerColor: Color,
     isFirst: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .background(if (selected) Color(0xFFF79009) else cellBg)
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 10.dp)
@@ -1068,6 +1081,7 @@ fun SingleMatchCard(
             Row(modifier = Modifier.fillMaxWidth()) {
                 SingleCell(
                     label = match.home,
+                    modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) upBadge else "",
                     selected = isSelected(BetSide.HOME),
                     cellBg = cellBg,
@@ -1077,6 +1091,7 @@ fun SingleMatchCard(
                 )
                 SingleCell(
                     label = match.away,
+                    modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) "" else upBadge,
                     selected = isSelected(BetSide.AWAY),
                     cellBg = cellBg,
@@ -1090,6 +1105,7 @@ fun SingleMatchCard(
             Row(modifier = Modifier.fillMaxWidth()) {
                 SingleCell(
                     label = "Over",
+                    modifier = Modifier.weight(1f),
                     badge = "",
                     selected = isSelected(BetSide.OVER),
                     cellBg = cellBg,
@@ -1121,6 +1137,7 @@ fun SingleMatchCard(
                 }
                 SingleCell(
                     label = "Under",
+                    modifier = Modifier.weight(1f),
                     badge = "",
                     selected = isSelected(BetSide.UNDER),
                     cellBg = cellBg,
@@ -1141,10 +1158,11 @@ fun SingleCell(
     cellBg: Color,
     dividerColor: Color,
     isFirst: Boolean,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .background(if (selected) Color(0xFFF79009) else cellBg)
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 10.dp)
@@ -1518,7 +1536,7 @@ fun DrawerPanel(
     onHistory: () -> Unit,
     onLogout: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
         Box(
             modifier = Modifier.fillMaxSize().background(Color(0xFF101828).copy(alpha = 0.45f)).clickable { onDismiss() }
         )
@@ -2204,6 +2222,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFBEED3))) {
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -2298,6 +2317,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                 }
             }
         }
+    }
     }
 }
 
