@@ -1,0 +1,32 @@
+<resources>
+    <!-- Base application theme using Material3 -->
+    <style name="Theme.PhoThuTawNative" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Primary brand color -->
+        <item name="colorPrimary">@color/red_primary</item>
+        <item name="colorPrimaryVariant">@color/red_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+
+        <!-- Secondary brand color -->
+        <item name="colorSecondary">@color/red_primary</item>
+        <item name="colorSecondaryVariant">@color/red_dark</item>
+        <item name="colorOnSecondary">@color/white</item>
+
+        <!-- Status bar color -->
+        <item name="android:statusBarColor">@color/red_primary</item>
+        <item name="android:windowLightStatusBar">false</item>
+
+        <!-- Navigation bar color -->
+        <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:windowLightNavigationBar">true</item>
+
+        <!-- Background -->
+        <item name="android:windowBackground">@color/background</item>
+
+        <!-- Typography handled by Compose Material3 -->
+    </style>
+
+    <!-- Splash theme (optional, uses same colors) -->
+    <style name="Theme.PhoThuTawNative.Splash" parent="Theme.PhoThuTawNative">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+    </style>
+</resources>
