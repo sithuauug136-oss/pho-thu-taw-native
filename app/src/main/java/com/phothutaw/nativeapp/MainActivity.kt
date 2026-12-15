@@ -302,7 +302,10 @@ fun TopBar(onMenu: () -> Unit, isDark: Boolean = false, onToggleTheme: (() -> Un
     }
 }
 
-// ==================== Marquee Bar (web .marqueeBar + .fun MarqueeBar(text: String? = null) {
+// ==================== Marquee Bar (web .marqueeBar + .marqueeTrack) ====================
+
+@Composable
+fun MarqueeBar(text: String? = null) {
     val defaultMarqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။        "
     val marqueeText = text?.takeIf { it.isNotBlank() } ?: defaultMarqueeText
     var offsetPx by remember { mutableStateOf(0f) }
