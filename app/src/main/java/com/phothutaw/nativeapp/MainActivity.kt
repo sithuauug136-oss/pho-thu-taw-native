@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardType
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -53,7 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.keyboard.ImeAction
+import androidx.compose.foundation.text.ImeAction
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -63,7 +63,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.px
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.phothutaw.nativeapp.data.api.ApiConfig
@@ -82,7 +81,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.parseToJsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.InputStreamReader
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -166,8 +170,9 @@ class MainViewModel : androidx.lifecycle.ViewModel() {
                 val inputStream = MainViewModel::class.java.classLoader.getResourceAsStream("demo_matches.json")
                     ?: return@launch
                 val reader = InputStreamReader(inputStream)
-                val json = Json { ignoreUnknownKeys = true }.parseToJsonElement(reader)
+                val jsonText = reader.readText()
                 reader.close()
+                val json = Json.parseToJsonElement(jsonText)
 
                 val allMatches = json.jsonObject["all"]?.jsonObject?.get("matches")?.jsonArray
                 if (allMatches != null) {
