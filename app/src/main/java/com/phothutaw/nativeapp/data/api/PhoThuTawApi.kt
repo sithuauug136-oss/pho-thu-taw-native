@@ -1,37 +1,45 @@
 package com.phothutaw.nativeapp.data.api
 
+import com.phothutaw.nativeapp.BuildConfig
 import com.phothutaw.nativeapp.data.model.Api555Response
 import com.phothutaw.nativeapp.data.model.LoginRequest
 import com.phothutaw.nativeapp.data.model.LoginResponse
 import com.phothutaw.nativeapp.data.model.MeResponse
 import com.phothutaw.nativeapp.data.model.PushRequest
 import com.phothutaw.nativeapp.data.model.PushResponse
-import retrofit2.Response
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import kotlinx.serialization.json.Json
+import java.util.concurrent.TimeUnit
 
 interface PhoThuTawApi {
-    @GET(ApiConfig.API_555)
-    suspend fun getMatches(): Response<Api555Response>
+    @GET("api555")
+    suspend fun getMatches(): Api555Response
 
-    @POST(ApiConfig.AUTH_LOGIN)
-    suspend fun login(@Body request: LoginRequest): Response<LoginResponse>
+    @POST("api/auth/login")
+    suspend fun login(@Body request: LoginRequest): LoginResponse
 
-    @GET(ApiConfig.ME)
-    suspend fun getMe(@Header("Authorization") authHeader: String): Response<MeResponse>
+    @GET("api/me")
+    suspend fun me(@Header("Authorization") authHeader: String): MeResponse
 
-    @POST(ApiConfig.PUSH)
-    suspend fun pushData(
+    @POST("api/push")
+    suspend fun push(
         @Header("Authorization") authHeader: String,
         @Body request: PushRequest
-    ): Response<PushResponse>
+    ): PushResponse
 }
 
 object PhoThuTawApiProvider {
     private const val CONNECT_TIMEOUT_SECONDS = 10L
-    private const val READ_TIMEOUT_SECONDS = 60L   // Render free tier cold start can take 30-60s
+    private const val READ_TIMEOUT_SECONDS = 60L
+    private const val WRITE_TIMEOUT_SECONDS = 60L
 
     private var INSTANCE: PhoThuTawApi? = null
 
@@ -42,28 +50,29 @@ object PhoThuTawApiProvider {
     }
 
     private fun buildApi(): PhoThuTawApi {
-        val clientBuilder = okhttp3.OkHttpClient.Builder()
-            .connectTimeout(CONNECT_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
-            .readTimeout(READ_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
-            .writeTimeout(READ_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+        val clientBuilder = OkHttpClient.Builder()
+            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
-        // Logging interceptor - BASIC only in debug
         if (BuildConfig.DEBUG) {
-            val logging = okhttp3.logging.HttpLoggingInterceptor()
-            logging.level = okhttp3.logging.HttpLoggingInterceptor.Level.BASIC
+            val logging = HttpLoggingInterceptor()
+            logging.level = HttpLoggingInterceptor.Level.BASIC
             clientBuilder.addInterceptor(logging)
         }
 
         val client = clientBuilder.build()
 
-        return retrofit2.Retrofit.Builder()
+        val json = Json {
+            ignoreUnknownKeys = true
+            allowSpecialFloatingPointValues = true
+            coerceInputValues = true
+        }
+
+        return Retrofit.Builder()
             .baseUrl(ApiConfig.BASE_URL)
             .client(client)
-            .addConverterFactory(
-                com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory(
-                    com.phothutaw.nativeapp.data.model.LenientJson.instance
-                )
-            )
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(PhoThuTawApi::class.java)
     }
