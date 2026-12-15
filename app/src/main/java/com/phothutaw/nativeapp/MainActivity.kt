@@ -339,18 +339,13 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
                 .border(width = 1.5.dp, color = Color(0xFFFEE4E2), shape = RoundedCornerShape(20.dp))
                 .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("လက်ကျန်ငွေ", fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium)
-                Text(
-                    formatNumber(balance) + " Ks",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color(0xFF101828)
-                )
-            }
+            Text(
+                formatNumber(balance) + " Ks",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color(0xFF101828)
+            )
+            Text("လက်ကျန်ငွေ", fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium)
         }
 
         when (viewMode) {
@@ -418,8 +413,8 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
             )
         }
 
-        // Bottom Bet Slip Bar (web .bottomBar) - shows when bets selected
-        if (selectedBets.isNotEmpty()) {
+        // Bottom Bet Slip Bar (web .bottomBar) - always visible after login
+        run {
             BetSlipBar(
                 selectedCount = selectedBets.size,
                 selectedTab = selectedTab,
@@ -558,12 +553,12 @@ fun MatchesView(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            TextButton(onClick = onBack) { Text("← နောက်သို့", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onBack) { Text("← နောက်သို့", color = Color(0xFFE11D2E), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
             Text(
                 if (selectedTab == 0) "မောင်း" else "ဘော်ဒီ/ဂိုးပေါင်း",
                 fontSize = 19.sp,
                 fontWeight = FontWeight.ExtraBold,
-                color = Color.White,
+                color = Color(0xFF101828),
                 modifier = Modifier.weight(1f)
             )
             Box(
@@ -576,6 +571,29 @@ fun MatchesView(
             }
         }
 
+        // League select box (web <select> full-width look) + chips below
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .background(Color.White, RoundedCornerShape(14.dp))
+                .border(width = 1.dp, color = Color(0xFFE4E7EC), shape = RoundedCornerShape(14.dp))
+                .clickable { onLeagueFilterChange("") }
+                .padding(horizontal = 13.dp, vertical = 12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (leagueFilter.isEmpty()) "လိဂ်အားလုံး" else leagueFilter,
+                    fontSize = 15.sp,
+                    color = Color(0xFF101828)
+                )
+                Text("⌄", fontSize = 16.sp, color = Color(0xFF667085))
+            }
+        }
         // League filter - horizontal scroll chips (web select -> chips)
         Box(
             modifier = Modifier
@@ -749,7 +767,7 @@ fun MixMatchCard(
     val boxBg = if (isBig) Color(0xFF101828) else Color(0xFF9AA0A6)
     val cellBg = if (isBig) Color(0xFF1D2939) else Color(0xFF7A828B)
     val timeBg = if (isBig) Color(0xFF1D2939) else Color(0xFF4B5563)
-    val timeFg = if (isBig) Color(0xFFFDB022) else Color.White
+    val timeFg = if (isBig) Color(0xFFD0D5DD) else Color.White
     val dividerColor = Color.White.copy(alpha = 0.18f)
 
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
@@ -939,7 +957,7 @@ fun SingleMatchCard(
     val boxBg = if (isBig) Color(0xFF101828) else Color(0xFF9AA0A6)
     val cellBg = if (isBig) Color(0xFF1D2939) else Color(0xFF7A828B)
     val timeBg = if (isBig) Color(0xFF1D2939) else Color(0xFF4B5563)
-    val timeFg = if (isBig) Color(0xFFFDB022) else Color.White
+    val timeFg = if (isBig) Color(0xFFD0D5DD) else Color.White
     val dividerColor = Color.White.copy(alpha = 0.18f)
 
     Column(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
@@ -1124,7 +1142,9 @@ fun BetSlipBar(
 ) {
     val slipLabel = if (selectedTab == 0) "မောင်း: $selectedCount" else "ဘော်ဒီ/ဂိုးပေါင်း"
     val slipSummaryText = if (selectedTab == 0) {
-        if (selectedCount >= 2) "အကောက် 15%" else "အကောက် 15% (အနည်းဆုံး ၂ ချက်လိုအပ်သည်)"
+        if (selectedCount == 0) "ပွဲများကို ရွေးပါ (အနည်းဆုံး ၂ ပွဲ)"
+        else if (selectedCount < 2) "အကောက် 15% (အနည်းဆုံး ၂ ချက်လိုအပ်သည်)"
+        else "အကောက် 15%"
     } else {
         "တစ်ချက်သာလောင်းနိုင်သည်"
     }
@@ -1485,7 +1505,7 @@ fun ResultCard(match: Match) {
     val isBig = match.big
     val boxBg = if (isBig) Color(0xFF101828) else Color(0xFF9AA0A6)
     val timeBg = if (isBig) Color(0xFF1D2939) else Color(0xFF4B5563)
-    val timeFg = if (isBig) Color(0xFFFDB022) else Color.White
+    val timeFg = if (isBig) Color(0xFFD0D5DD) else Color.White
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -1717,6 +1737,12 @@ fun fmtGoals(v: Double): String {
 }
 
 fun formatMatchTime(m: Match): String {
+    // Web fmtTime: DD-MM-YYYY HH:MM (from startTime ISO, local time).
+    val iso = m.startTime
+    if (iso.length >= 16 && iso[4] == '-' && iso[7] == '-') {
+        // "2026-12-16T02:15..." -> "16-12-2026 02:15"
+        return iso.substring(8, 10) + "-" + iso.substring(5, 7) + "-" + iso.substring(0, 4) + " " + iso.substring(11, 16)
+    }
     if (m.time.isNotBlank()) return m.time
     return m.startTime.take(16).replace("T", " ")
 }
