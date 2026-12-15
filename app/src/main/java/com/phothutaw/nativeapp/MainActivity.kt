@@ -109,7 +109,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(
-                colorScheme = androidx.compose.material3.lightColorScheme(
+                colorScheme = if (isDarkMode) androidx.compose.material3.darkColorScheme(
+                    primary = Color(0xFFF04438),
+                    background = Color(0xFF111827),
+                    surface = Color(0xFF1F2937),
+                    onBackground = Color(0xFFF9FAFB),
+                    onSurface = Color(0xFFF9FAFB)
+                ) else androidx.compose.material3.lightColorScheme(
                     primary = Color(0xFFE11D2E)
                 )
             ) {
@@ -135,6 +141,7 @@ fun App() {
     var token by remember { mutableStateOf<String?>(null) }
     var detailMatch by remember { mutableStateOf<Match?>(null) }
     var teamLang by remember { mutableStateOf("my") }
+    var isDarkMode by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -148,7 +155,10 @@ fun App() {
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        listOf(
+                        if (isDarkMode) listOf(
+                            Color(0xFF111827).copy(alpha = 0.90f),
+                            Color(0xFF111827).copy(alpha = 0.94f)
+                        ) else listOf(
                             Color(0xFFFFF7ED).copy(alpha = 0.82f),
                             Color(0xFFFFF3E0).copy(alpha = 0.86f),
                             Color(0xFFF2F3F7).copy(alpha = 0.92f)
@@ -161,32 +171,39 @@ fun App() {
             token = t
             screen = Screen.Home
         })
-        Screen.Home -> HomeScreen(token = token ?: "", teamLang = teamLang, onLogout = {
+        Screen.Home -> HomeScreen(token = token ?: "", teamLang = teamLang, isDarkMode = isDarkMode, onToggleDark = { isDarkMode = !isDarkMode }, onLogout = {
             token = null
             screen = Screen.Login
         }, onNavigate = { screen = it }, onOpenDetail = { m ->
             detailMatch = m
             screen = Screen.Detail
         })
-        Screen.History -> HistoryScreen(onBack = { screen = Screen.Home }, token = token ?: "")
-        Screen.Wallet -> WalletScreen(onBack = { screen = Screen.Home }, token = token ?: "")
-        Screen.Results -> ResultsScreen(onBack = { screen = Screen.Home })
-        Screen.Rules -> RulesScreen(onBack = { screen = Screen.Home })
+        Screen.History -> HistoryScreen(onBack = { screen = Screen.Home }, token = token ?: "", isDarkMode = isDarkMode)
+        Screen.Wallet -> WalletScreen(onBack = { screen = Screen.Home }, token = token ?: "", isDarkMode = isDarkMode)
+        Screen.Results -> ResultsScreen(onBack = { screen = Screen.Home }, isDarkMode = isDarkMode)
+        Screen.Rules -> RulesScreen(onBack = { screen = Screen.Home }, isDarkMode = isDarkMode)
         Screen.Detail -> {
             val dm = detailMatch
             if (dm != null) {
-                DetailScreen(match = dm, teamLang = teamLang, onBack = { screen = Screen.Home })
+                DetailScreen(match = dm, teamLang = teamLang, isDarkMode = isDarkMode, onBack = { screen = Screen.Home })
             } else {
                 screen = Screen.Home
             }
         }
-        Screen.Odds -> OddsScreen(onBack = { screen = Screen.Home })
-        Screen.ChangePw -> ChangePwScreen(token = token ?: "", onBack = { screen = Screen.Home })
-        Screen.Lang -> LangScreen(currentLang = teamLang, onSelect = { teamLang = it }, onBack = { screen = Screen.Home })
+        Screen.Odds -> OddsScreen(onBack = { screen = Screen.Home }, isDarkMode = isDarkMode)
+        Screen.ChangePw -> ChangePwScreen(token = token ?: "", isDarkMode = isDarkMode, onBack = { screen = Screen.Home })
+        Screen.Lang -> LangScreen(currentLang = teamLang, onSelect = { teamLang = it }, isDarkMode = isDarkMode, onBack = { screen = Screen.Home })
     }
 
     }
 }
+
+
+fun darkBg(d: Boolean): Color = if (d) Color(0xFF111827) else Color.White
+fun darkCard(d: Boolean): Color = if (d) Color(0xFF1F2937) else Color.White
+fun darkText(d: Boolean): Color = if (d) Color(0xFFF9FAFB) else Color(0xFF101828)
+fun darkSub(d: Boolean): Color = if (d) Color(0xFFD1D5DB) else Color(0xFF667085)
+fun darkBorder(d: Boolean): Color = if (d) Color(0xFF374151) else Color(0xFFEAECF0)
 
 enum class Screen { Login, Home, History, Wallet, Results, Rules, Detail, Odds, ChangePw, Lang }
 
@@ -272,16 +289,17 @@ fun TopBar(onMenu: () -> Unit, isDark: Boolean = false, onToggleTheme: (() -> Un
 fun MarqueeBar() {
     val marqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။        "
     var offsetPx by remember { mutableStateOf(0f) }
+    var textWidthPx by remember { mutableStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     LaunchedEffect(Unit) {
-        var pos = 0f
         while (true) {
             kotlinx.coroutines.delay(16)
-            pos += 1.6f
-            // Wrap using a large fixed period (text rendered 3x; wrap at ~1/3 width via density estimate).
-            // Exact period measured from layout is unavailable here; use 1400dp-equivalent wrap via modulo on a big period.
-            if (pos > 2600f) pos = 0f
-            offsetPx = pos
+            val period = textWidthPx
+            if (period > 10f) {
+                var pos = offsetPx + 1.8f
+                if (pos >= period) pos -= period
+                offsetPx = pos
+            }
         }
     }
     Box(
@@ -294,8 +312,14 @@ fun MarqueeBar() {
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
         Text(
-            marqueeText + marqueeText + marqueeText,
+            marqueeText + marqueeText,
             color = Color(0xFFFFF7ED), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+            softWrap = false,
+            onTextLayout = { layout ->
+                // Period = width of ONE copy (total width / 2). Wrap there for seamless loop.
+                val total = layout.size.width.toFloat()
+                if (total > 0f) textWidthPx = total / 2f
+            },
             modifier = Modifier.offset(x = (-offsetPx / density.density).dp)
         )
     }
@@ -304,13 +328,12 @@ fun MarqueeBar() {
 // ==================== Home Screen ====================
 
 @Composable
-fun HomeScreen(token: String, teamLang: String = "my", onLogout: () -> Unit, onNavigate: (Screen) -> Unit, onOpenDetail: (Match) -> Unit = {}) {
+fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}, onLogout: () -> Unit, onNavigate: (Screen) -> Unit, onOpenDetail: (Match) -> Unit = {}) {
     var matches by remember { mutableStateOf<List<Match>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var balance by remember { mutableStateOf(0L) }
     var viewMode by remember { mutableStateOf<ViewMode>(ViewMode.Menu) }
-    var isDarkMode by remember { mutableStateOf(false) }
     var drawerOpen by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(0) } // 0 = Mix, 1 = Single
     var leagueFilter by remember { mutableStateOf("") }
@@ -420,7 +443,7 @@ fun HomeScreen(token: String, teamLang: String = "my", onLogout: () -> Unit, onN
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top
     ) {
-        TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = { isDarkMode = !isDarkMode })
+        TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = onToggleDark)
         MarqueeBar()
 
         // Balance card (web .card.balance)
@@ -1396,9 +1419,9 @@ fun BetSlipBar(
 // ==================== Match Detail (web .detailCard) ====================
 
 @Composable
-fun DetailScreen(match: Match, teamLang: String = "my", onBack: () -> Unit) {
+fun DetailScreen(match: Match, teamLang: String = "my", isDarkMode: Boolean = false, onBack: () -> Unit) {
     var overlaySide by remember { mutableStateOf<BetSide?>(null) }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1406,24 +1429,24 @@ fun DetailScreen(match: Match, teamLang: String = "my", onBack: () -> Unit) {
         ) {
             Text(
                 match.league + if (match.big) " ပွဲကြီး" else "",
-                fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828),
+                fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode),
                 modifier = Modifier.weight(1f), maxLines = 1
             )
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .background(Color(0xFFEAECF0), RoundedCornerShape(12.dp))
+                    .background(if (isDarkMode) Color(0xFF374151) else Color(0xFFEAECF0), RoundedCornerShape(12.dp))
                     .clickable { onBack() },
                 contentAlignment = Alignment.Center
             ) {
-                Text("✕", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+                Text("✕", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
             }
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp, vertical = 6.dp)
-                .background(if (match.big) Color(0xFF101828) else Color.White, RoundedCornerShape(20.dp))
+                .background(if (match.big) Color(0xFF101828) else darkCard(isDarkMode), RoundedCornerShape(20.dp))
                 .border(1.dp, if (match.big) Color(0xFF1D2939) else Color(0xFFEAECF0), RoundedCornerShape(20.dp))
                 .padding(18.dp)
         ) {
@@ -1440,7 +1463,7 @@ fun DetailScreen(match: Match, teamLang: String = "my", onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(teamName(match, "home", teamLang), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else Color(0xFF101828), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(teamName(match, "home", teamLang), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else darkText(isDarkMode), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (match.homeUpper) {
                         Spacer(Modifier.height(6.dp))
                         Box(modifier = Modifier.background(Color(0xFFECFDF3), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -1453,7 +1476,7 @@ fun DetailScreen(match: Match, teamLang: String = "my", onBack: () -> Unit) {
                 Text("Vs", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE11D2E))
                 Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(teamName(match, "away", teamLang), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else Color(0xFF101828), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(teamName(match, "away", teamLang), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else darkText(isDarkMode), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (!match.homeUpper) {
                         Spacer(Modifier.height(6.dp))
                         Box(modifier = Modifier.background(Color(0xFFECFDF3), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -1656,32 +1679,32 @@ fun DrawerItemFlag(onClick: () -> Unit) {
 }
 
 @Composable
-fun OddsScreen(onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
+fun OddsScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("ကြေးကြည့်နည်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("ကြေးကြည့်နည်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
             TextButton(onClick = onBack) { Text("← နောက်သို့") }
         }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(Color.White, RoundedCornerShape(20.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(20.dp)).padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(darkCard(isDarkMode), RoundedCornerShape(20.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(20.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text("အပြည့်မောင်း တွက်နည်း", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFD92D20), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Text("ဥပမာ-(၅)သင်းမောင်း  အပြည့်နိုင်င်  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = Color(0xFF101828))
-            Text("ဆတိုးမောင်းဖြစ်လို့အပြည့်နိုင်လျှင်(၂)နဲ့မြှောက်ပြီး အကောက်သာ နုတ်", fontSize = 15.sp, color = Color(0xFF101828))
-            Text("5000 x2x2x2x2x2 =160000", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
-            Text("160000 - (15%) =136000", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("ဥပမာ-(၅)သင်းမောင်း  အပြည့်နိုင်င်  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = darkText(isDarkMode))
+            Text("ဆတိုးမောင်းဖြစ်လို့အပြည့်နိုင်လျှင်(၂)နဲ့မြှောက်ပြီး အကောက်သာ နုတ်", fontSize = 15.sp, color = darkText(isDarkMode))
+            Text("5000 x2x2x2x2x2 =160000", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
+            Text("160000 - (15%) =136000", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
             Box(modifier = Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF111827)))
             Text("ပြားစွန်းနိုင်ရှုံး တွက်နည်း", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFD92D20), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Text("ဥပမာ-(၅)သင်းမောင်း၊ ၃ သင်း အပြည့်နိုင် + ၁ သင်း ၈၀ နိုင် + ၁ သင်း ၃၀ ရှုံး  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = Color(0xFF101828))
-            Text("5000 x2x2x2 + 80% - 30% = 50400", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
-            Text("50400 - (15%) = 42840", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("ဥပမာ-(၅)သင်းမောင်း၊ ၃ သင်း အပြည့်နိုင် + ၁ သင်း ၈၀ နိုင် + ၁ သင်း ၃၀ ရှုံး  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = darkText(isDarkMode))
+            Text("5000 x2x2x2 + 80% - 30% = 50400", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
+            Text("50400 - (15%) = 42840", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
         }
     }
 }
 
 @Composable
-fun ChangePwScreen(token: String, onBack: () -> Unit) {
+fun ChangePwScreen(token: String, isDarkMode: Boolean = false, onBack: () -> Unit) {
     var oldPw by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
     var confirmPw by remember { mutableStateOf("") }
@@ -1692,17 +1715,17 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
     var isOk by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode)).padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("စကားဝှက် ပြောင်းရန်", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("စကားဝှက် ပြောင်းရန်", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
             TextButton(onClick = onBack) { Text("← နောက်သို့") }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
             Text("🔒", fontSize = 34.sp)
-            Text("စကားဝှက်အဟောင်းကို ထည့်ပါ၊ ပြီးနောက် စကားဝှက်အသစ်ကို နှစ်ကြိမ် ထည့်ပါ။", fontSize = 13.sp, color = Color(0xFF667085), textAlign = TextAlign.Center)
+            Text("စကားဝှက်အဟောင်းကို ထည့်ပါ၊ ပြီးနောက် စကားဝှက်အသစ်ကို နှစ်ကြိမ် ထည့်ပါ။", fontSize = 13.sp, color = darkSub(isDarkMode), textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(12.dp))
-        Text("စကားဝှက်အဟောင်း", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        Text("စကားဝှက်အဟောင်း", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
         OutlinedTextField(value = oldPw, onValueChange = { oldPw = it }, placeholder = { Text("စကားဝှက်အဟောင်း ထည့်ပါ") }, visualTransformation = if (oldPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { oldPwVisible = !oldPwVisible }) {
@@ -1710,7 +1733,7 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
                         }
                     }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
-        Text("စကားဝှက်အသစ်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        Text("စကားဝှက်အသစ်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
         OutlinedTextField(value = newPw, onValueChange = { newPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထည့်ပါ") }, visualTransformation = if (newPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { newPwVisible = !newPwVisible }) {
@@ -1718,7 +1741,7 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
                         }
                     }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
-        Text("စကားဝှက်အသစ် (ထပ်မံ)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        Text("စကားဝှက်အသစ် (ထပ်မံ)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
         OutlinedTextField(value = confirmPw, onValueChange = { confirmPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထပ်မံ ထည့်ပါ") }, visualTransformation = if (confirmPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         TextButton(onClick = { confirmPwVisible = !confirmPwVisible }) {
@@ -1754,15 +1777,15 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun LangScreen(currentLang: String = "my", onSelect: (String) -> Unit = {}, onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
+fun LangScreen(currentLang: String = "my", onSelect: (String) -> Unit = {}, isDarkMode: Boolean = false, onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode)).padding(horizontal = 12.dp, vertical = 12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("ဘာသာစကားရွေးရန်", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("ဘာသာစကားရွေးရန်", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
             TextButton(onClick = onBack) { Text("← နောက်သို့") }
         }
-        Text("အသင်းနာမည် ဘာသာစကား", fontSize = 13.sp, color = Color(0xFF667085), modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp))
+        Text("အသင်းနာမည် ဘာသာစကား", fontSize = 13.sp, color = darkSub(isDarkMode), modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).clickable { onSelect("my") }.padding(horizontal = 13.dp, vertical = 11.dp),
+            modifier = Modifier.fillMaxWidth().background(darkCard(isDarkMode), RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).clickable { onSelect("my") }.padding(horizontal = 13.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("🇲🇲", fontSize = 22.sp)
@@ -1771,7 +1794,7 @@ fun LangScreen(currentLang: String = "my", onSelect: (String) -> Unit = {}, onBa
         }
         Spacer(Modifier.height(10.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).clickable { onSelect("en") }.padding(horizontal = 13.dp, vertical = 11.dp),
+            modifier = Modifier.fillMaxWidth().background(darkCard(isDarkMode), RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).clickable { onSelect("en") }.padding(horizontal = 13.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -1780,17 +1803,18 @@ fun LangScreen(currentLang: String = "my", onSelect: (String) -> Unit = {}, onBa
             if (currentLang == "en") Text("✓", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE11D2E))
         }
         Spacer(Modifier.height(10.dp))
-        Text("မှတ်ချက်: UI ဘာသာစကားသည် မြန်မာလိုသာ ဖော်ပြသည် (Web အတိုင်း)။ အသင်းနာမည်ကိုသာ ပြောင်းနိုင်သည်။", fontSize = 12.sp, color = Color(0xFF667085))
+        Text("မှတ်ချက်: UI ဘာသာစကားသည် မြန်မာလိုသာ ဖော်ပြသည် (Web အတိုင်း)။ အသင်းနာမည်ကိုသာ ပြောင်းနိုင်သည်။", fontSize = 12.sp, color = darkSub(isDarkMode))
     }
 }
 
 // ==================== History Screen ====================
 
 @Composable
-fun HistoryScreen(onBack: () -> Unit, token: String = "") {
+fun HistoryScreen(onBack: () -> Unit, token: String = "", isDarkMode: Boolean = false) {
     var bets by remember { mutableStateOf<List<Bet>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var dateFilter by remember { mutableStateOf("") }
+    var receiptBet by remember { mutableStateOf<Bet?>(null) }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(token) {
@@ -1818,17 +1842,17 @@ fun HistoryScreen(onBack: () -> Unit, token: String = "") {
     val grouped = filtered.groupBy { betDateKey(it.timestamp).ifEmpty { "ရက်စွဲမသိ" } }.entries.sortedByDescending { it.key }
     val todayKey = daysAgoKey(0)
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("လောင်းထားသောပွဲစဉ်များ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("လောင်းထားသောပွဲစဉ်များ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
             TextButton(onClick = onBack) { Text("Back") }
         }
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
@@ -1851,7 +1875,7 @@ fun HistoryScreen(onBack: () -> Unit, token: String = "") {
             }
         } else if (filtered.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("လောင်းထားသောပွဲစဉ်များ မရှိသေးပါ", color = Color(0xFF667085), fontSize = 14.sp)
+                Text("လောင်းထားသောပွဲစဉ်များ မရှိသေးပါ", color = darkSub(isDarkMode), fontSize = 14.sp)
             }
         } else {
             LazyColumn(
@@ -1867,14 +1891,18 @@ fun HistoryScreen(onBack: () -> Unit, token: String = "") {
                         ) {
                             Text(headLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                         }
-                        Column(modifier = Modifier.fillMaxWidth().background(Color.White).border(1.dp, Color(0xFFEAECF0)).padding(vertical = 4.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth().background(darkCard(isDarkMode)).border(1.dp, Color(0xFFEAECF0)).padding(vertical = 4.dp)) {
                             group.forEach { bet ->
-                                BetHistoryItem(bet = bet)
+                                BetHistoryItem(bet = bet, onClick = { receiptBet = bet })
                             }
                         }
                     }
                 }
             }
+        }
+        val rb = receiptBet
+        if (rb != null) {
+            ReceiptDialog(bet = rb, onDismiss = { receiptBet = null })
         }
     }
 }
@@ -1882,19 +1910,19 @@ fun HistoryScreen(onBack: () -> Unit, token: String = "") {
 enum class HistoryFilter { All, Pending, Won, Lost }
 
 @Composable
-fun BetHistoryItem(bet: Bet) {
+fun BetHistoryItem(bet: Bet, onClick: () -> Unit = {}) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(bet.league, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF667085), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(formatDate(bet.timestamp), fontSize = 12.sp, color = Color(0xFF667085))
+            Text(bet.league, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = darkSub(isDarkMode), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(formatDate(bet.timestamp), fontSize = 12.sp, color = darkSub(isDarkMode))
         }
         Spacer(Modifier.height(4.dp))
-        Text(bet.home + " vs " + bet.away, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        Text(bet.home + " vs " + bet.away, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
         Spacer(Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(sideLabel(bet.side) + " @ " + bet.price + " • " + formatNumber(bet.stake) + " Ks", fontSize = 13.sp, color = Color(0xFF374151))
+            Text(sideLabel(bet.side) + " @ " + bet.price + " • " + formatNumber(bet.stake) + " Ks", fontSize = 13.sp, color = darkSub(isDarkMode))
             Text(
                 when (bet.status) {
                     BetStatus.WON -> "နိုင်ငွေ +" + formatNumber(bet.payout ?: 0) + " Ks"
@@ -1914,6 +1942,54 @@ fun BetHistoryItem(bet: Bet) {
     }
 }
 
+
+@Composable
+fun ReceiptDialog(bet: Bet, onDismiss: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).padding(18.dp)
+        ) {
+            Text("ပြေစာ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+            Text(bet.league + " • " + formatDate(bet.timestamp), color = darkSub(isDarkMode), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(bet.home, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text("vs", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkSub(isDarkMode))
+                Text(bet.away, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(12.dp))
+            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEAECF0)))
+            Spacer(Modifier.height(10.dp))
+            ReceiptRow("ရွေးချယ်မှု", sideLabel(bet.side) + " @ " + bet.price)
+            ReceiptRow("လောင်းငွေ", formatNumber(bet.stake) + " Ks")
+            ReceiptRow("အမျိုးအစား", if (bet.betType == BetType.MIX) "မောင်း" else "ဘော်ဒီ/ဂိုးပေါင်း")
+            ReceiptRow("အခြေအနေ", when (bet.status) {
+                BetStatus.WON -> "နိုင်ငွေ +" + formatNumber(bet.payout ?: 0) + " Ks"
+                BetStatus.LOST -> "ရှုံးသည်"
+                BetStatus.VOID -> "ပွဲပျက် • ပြန်ရငွေ " + formatNumber(bet.stake) + " Ks"
+                else -> "စောင့်ဆိုင်းနေဆဲ"
+            })
+            ReceiptRow("ပြေစာအမှတ်", "#" + bet.id.toString())
+            Spacer(Modifier.height(14.dp))
+            Box(
+                modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF04438), Color(0xFFD92D20))), RoundedCornerShape(18.dp)).clickable { onDismiss() }.padding(vertical = 14.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("ပိတ်မည်", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
+@Composable
+fun ReceiptRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, fontSize = 13.sp, color = darkSub(isDarkMode))
+        Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
+    }
+}
+
 fun betDateKey(timestamp: Long): String {
     val cal = java.util.Calendar.getInstance()
     cal.timeInMillis = timestamp
@@ -1926,7 +2002,7 @@ fun betDateKey(timestamp: Long): String {
 // ==================== Wallet Screen ====================
 
 @Composable
-fun WalletScreen(onBack: () -> Unit, token: String = "") {
+fun WalletScreen(onBack: () -> Unit, token: String = "", isDarkMode: Boolean = false) {
     var entries by remember { mutableStateOf<List<com.phothutaw.nativeapp.data.model.WalletEntry>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var dateFilter by remember { mutableStateOf("") }
@@ -1960,17 +2036,17 @@ fun WalletScreen(onBack: () -> Unit, token: String = "") {
     }
     val filtered = if (dateFilter.isEmpty()) entries else entries.filter { walletDateKey(it.date) == dateFilter }
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("ငွေစာရင်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("ငွေစာရင်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
             TextButton(onClick = onBack) { Text("Back") }
         }
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
@@ -1993,7 +2069,7 @@ fun WalletScreen(onBack: () -> Unit, token: String = "") {
             }
         } else if (filtered.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("မှတ်တမ်းမရှိသေးပါ", color = Color(0xFF667085), fontSize = 14.sp)
+                Text("မှတ်တမ်းမရှိသေးပါ", color = darkSub(isDarkMode), fontSize = 14.sp)
             }
         } else {
             LazyColumn(
@@ -2021,14 +2097,14 @@ fun WalletItem(entry: com.phothutaw.nativeapp.data.model.WalletEntry) {
             fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828)
         )
         Spacer(Modifier.height(2.dp))
-        Text(entry.date, fontSize = 12.sp, color = Color(0xFF667085))
+        Text(entry.date, fontSize = 12.sp, color = darkSub(isDarkMode))
     }
 }
 
 // ==================== Results Screen (finished matches) ====================
 
 @Composable
-fun ResultsScreen(onBack: () -> Unit) {
+fun ResultsScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
     var matches by remember { mutableStateOf<List<Match>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -2074,7 +2150,7 @@ fun ResultsScreen(onBack: () -> Unit) {
         .entries.sortedByDescending { it.key }
     val todayKey = daysAgoKey(0)
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -2085,7 +2161,7 @@ fun ResultsScreen(onBack: () -> Unit) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
         ) {
-            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
             Spacer(Modifier.height(6.dp))
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val allLabel = "အားလုံး (၃ ရက်)"
@@ -2118,7 +2194,7 @@ fun ResultsScreen(onBack: () -> Unit) {
             }
         } else if (filteredRes.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("ပွဲပြီးရလဒ်များ မရှိသေးပါ", color = Color(0xFF667085), fontSize = 14.sp)
+                Text("ပွဲပြီးရလဒ်များ မရှိသေးပါ", color = darkSub(isDarkMode), fontSize = 14.sp)
             }
         } else {
             LazyColumn(
@@ -2134,14 +2210,14 @@ fun ResultsScreen(onBack: () -> Unit) {
                         ) {
                             Text(headLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
                         }
-                        Column(modifier = Modifier.fillMaxWidth().background(Color.White).border(1.dp, Color(0xFFEAECF0)).padding(vertical = 8.dp)) {
+                        Column(modifier = Modifier.fillMaxWidth().background(darkCard(isDarkMode)).border(1.dp, Color(0xFFEAECF0)).padding(vertical = 8.dp)) {
                             group.forEach { match ->
                                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
                                     Text(
                                         match.home + " " + (match.homeScore ?: 0) + "-" + (match.awayScore ?: 0) + " " + match.away,
-                                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828)
+                                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode)
                                     )
-                                    Text(match.league + " • " + formatMatchTime(match), fontSize = 12.sp, color = Color(0xFF667085))
+                                    Text(match.league + " • " + formatMatchTime(match), fontSize = 12.sp, color = darkSub(isDarkMode))
                                 }
                             }
                         }
@@ -2219,8 +2295,8 @@ fun ResultCard(match: Match) {
 // ==================== Rules Screen ====================
 
 @Composable
-fun RulesScreen(onBack: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize()) {
+fun RulesScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
+    Column(modifier = Modifier.fillMaxSize().background(darkBg(isDarkMode))) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -2239,20 +2315,20 @@ fun RulesScreen(onBack: () -> Unit) {
                 ) {
                     Text("စည်းကမ်းသတ်မှတ်ချက်များ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
                     Spacer(Modifier.height(8.dp))
-                    RuleItem("Rule No (1)", "ဘော်ဒီ/ဂိုးပေါင်းများကို အနည်းဆုံး (1000) ကျပ်မှ အများဆုံး (500000) ကျပ်အထိ ကစားနိုင်ပါသည်။")
-                    RuleItem("Rule No (2)", "မောင်းကို အနည်းဆုံး (၂) ပွဲမှ (၁၁/၁၂) ပွဲအထိ ကစားနိုင်ပြီး၊ ရွေးချယ်ထားသောပွဲစဉ်များအတွင်းမှ ပွဲပျက်ခဲ့လျှင် ကျန်ပွဲစဉ်များအတိုင်း အပြောင်းအလဲမရှိ အလျော်အစားဆက်လက် လုပ်ဆောင်ပါမည်။")
-                    RuleItem("Rule No (3)", "ရွေးထားသော မောင်းများမှ ပွဲစဉ်အကုန် မကန်ဖြစ်ပါက ကစားငွေအား ပြန်လည်ရရှိပါမည်။")
-                    RuleItem("Rule No (4)", "သတ်မှတ်ရက်အတွင်း နောက်တစ်နေ့ 10:30 am အတွင်း result(ပွဲစဉ်မပြီးသော) မထွက်သော ပွဲစဉ်များအား အလျော်အစား ပြုလုပ်ပေးမည်မဟုတ်ပါ။")
-                    RuleItem("Rule No (5)", "ဘော်ဒီ / ဂိုးပေါင်း ကစားရာတွင် ပွဲကြီး ပွဲသေး ပေါ်မူတည်ပြီး အကောက်မတူပါ။\nပွဲကြီး 5% ပွဲသေး 3% ကောက်ပါသည်။\nပွဲကြီးကို အနက်ရောင်အကွက်ဖြင့် ပြ၍ ပွဲသေးကို မီးခိုးရောင်အကွက်ဖြင့် ပိုင်းခြားထားပါသည်။")
-                    RuleItem("Rule No (6)", "ဂိုးရလဒ်များကို မြန်မာကြေးထွက်ရှိသော Betting Company များဖြင့် အလျော်အစား ပြုလုပ်ပြီး အဆိုပါ Company များမှ 10:30 am ထိမထွက်ရှိပါက Flash Score / Live Score အားကြည့်ရှုပြီး မတွေ့ရှိပါက သက်ဆိုင်ရာ အဖွဲ့ချုပ်၏ ရလဒ်ကို အတည်ပြုပါမည်။")
-                    RuleItem("Rule No (7)", "ဂိုးရလဒ်များထည့်သွင်းရာတွင် အချို့ပွဲစဉ်များသည် ညပိုင်းတွင် ရလဒ်တစ်မျိုး ထွက်ပေါ်ပြီး မနက်ပိုင်းတွင် ရလဒ်တစ်မျိုးဖြင့် ပြင်ဆင်ပြောင်းလဲထွက်ပေါ်ခြင်းများ ရှိပါက နေ့ခင်း (12:00 pm) အထိသာ အကြောင်းကြားခြင်းများအား လက်ခံပြင်ဆင်ပြောင်းလဲပေးပါမည်။")
-                    RuleItem("Rule No (8)", "အချိန်စောကန်သွားသော ပွဲစဉ်များ ရှိခဲ့လျှင် အခြား Betting Company များနည်းတူမဟုတ်ပဲ Pho Thu Taw တွင်မူလအချိန်အတိုင်းဖွင့်ထားမိပါက အဆိုပါပွဲအား cancel match ပြုလုပ်ပါမည်။")
-                    RuleItem("Rule No (9)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။")
-                    RuleItem("Rule No (10)", "အငြင်းပွားဖွယ်ရာ ကိစ္စများပေါ်ပေါက်လာပါက အများနှင့် နိုင်မည်သုံးသပ်ရသည့်အတွက် Pho Thu Taw ၏ ဆုံးဖြတ်ချက်သာ အတည်မှတ်ယူပါမည်။")
-                    RuleItem("Rule No (11)", "နည်းပညာချို့ယွင်းရှိ၍ အခြားသော betting company များနှင့် စျေးနှုန်းပေါက်ကြေး (လွန်စွာ) ကွဲလွဲမှု ဖြစ်ပေါ်မိပါက ၎င်းစျေးဖြင့်ယူထားသော ဘော်ဒီစောင်များအား Cancel ပြုလုပ်ပြီး မောင်းအစောင့်များတွင် အဆိုပါပွဲအား Cancel ပြုလုပ်ပြီး ကျန်အသင်းများဖြင့် အလျော်အစားပြုလုပ်ပါမည်။")
-                    RuleItem("Rule No (12)", "ပွဲမှန်မဟုတ်သော ပွဲစဉ်များပါရှိပါက ၎င်းပွဲစဉ်အား အလျော်အစား မပြုလုပ်ဘဲ Cancel Match ပြုလုပ်ပြီး ကစားငွေပြန်အမ်းပေးပါမည်။")
-                    RuleItem("Rule No (13)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။")
-                    RuleItem("Rule No (14)", "သာမန်ကစားခြင်းမဟုတ်ဘဲ ကြေးအဟာသိန်းကြား ထိုးကစားပါက အဆိုပါ user ၏ ကြေးထိုးအကြောင်းအား reject ပြုလုပ်ပါမည်။")
+                    RuleItem("Rule No (1)", "ဘော်ဒီ/ဂိုးပေါင်းများကို အနည်းဆုံး (1000) ကျပ်မှ အများဆုံး (500000) ကျပ်အထိ ကစားနိုင်ပါသည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (2)", "မောင်းကို အနည်းဆုံး (၂) ပွဲမှ (၁၁/၁၂) ပွဲအထိ ကစားနိုင်ပြီး၊ ရွေးချယ်ထားသောပွဲစဉ်များအတွင်းမှ ပွဲပျက်ခဲ့လျှင် ကျန်ပွဲစဉ်များအတိုင်း အပြောင်းအလဲမရှိ အလျော်အစားဆက်လက် လုပ်ဆောင်ပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (3)", "ရွေးထားသော မောင်းများမှ ပွဲစဉ်အကုန် မကန်ဖြစ်ပါက ကစားငွေအား ပြန်လည်ရရှိပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (4)", "သတ်မှတ်ရက်အတွင်း နောက်တစ်နေ့ 10:30 am အတွင်း result(ပွဲစဉ်မပြီးသော) မထွက်သော ပွဲစဉ်များအား အလျော်အစား ပြုလုပ်ပေးမည်မဟုတ်ပါ။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (5)", "ဘော်ဒီ / ဂိုးပေါင်း ကစားရာတွင် ပွဲကြီး ပွဲသေး ပေါ်မူတည်ပြီး အကောက်မတူပါ။\nပွဲကြီး 5% ပွဲသေး 3% ကောက်ပါသည်။\nပွဲကြီးကို အနက်ရောင်အကွက်ဖြင့် ပြ၍ ပွဲသေးကို မီးခိုးရောင်အကွက်ဖြင့် ပိုင်းခြားထားပါသည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (6)", "ဂိုးရလဒ်များကို မြန်မာကြေးထွက်ရှိသော Betting Company များဖြင့် အလျော်အစား ပြုလုပ်ပြီး အဆိုပါ Company များမှ 10:30 am ထိမထွက်ရှိပါက Flash Score / Live Score အားကြည့်ရှုပြီး မတွေ့ရှိပါက သက်ဆိုင်ရာ အဖွဲ့ချုပ်၏ ရလဒ်ကို အတည်ပြုပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (7)", "ဂိုးရလဒ်များထည့်သွင်းရာတွင် အချို့ပွဲစဉ်များသည် ညပိုင်းတွင် ရလဒ်တစ်မျိုး ထွက်ပေါ်ပြီး မနက်ပိုင်းတွင် ရလဒ်တစ်မျိုးဖြင့် ပြင်ဆင်ပြောင်းလဲထွက်ပေါ်ခြင်းများ ရှိပါက နေ့ခင်း (12:00 pm) အထိသာ အကြောင်းကြားခြင်းများအား လက်ခံပြင်ဆင်ပြောင်းလဲပေးပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (8)", "အချိန်စောကန်သွားသော ပွဲစဉ်များ ရှိခဲ့လျှင် အခြား Betting Company များနည်းတူမဟုတ်ပဲ Pho Thu Taw တွင်မူလအချိန်အတိုင်းဖွင့်ထားမိပါက အဆိုပါပွဲအား cancel match ပြုလုပ်ပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (9)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (10)", "အငြင်းပွားဖွယ်ရာ ကိစ္စများပေါ်ပေါက်လာပါက အများနှင့် နိုင်မည်သုံးသပ်ရသည့်အတွက် Pho Thu Taw ၏ ဆုံးဖြတ်ချက်သာ အတည်မှတ်ယူပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (11)", "နည်းပညာချို့ယွင်းရှိ၍ အခြားသော betting company များနှင့် စျေးနှုန်းပေါက်ကြေး (လွန်စွာ) ကွဲလွဲမှု ဖြစ်ပေါ်မိပါက ၎င်းစျေးဖြင့်ယူထားသော ဘော်ဒီစောင်များအား Cancel ပြုလုပ်ပြီး မောင်းအစောင့်များတွင် အဆိုပါပွဲအား Cancel ပြုလုပ်ပြီး ကျန်အသင်းများဖြင့် အလျော်အစားပြုလုပ်ပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (12)", "ပွဲမှန်မဟုတ်သော ပွဲစဉ်များပါရှိပါက ၎င်းပွဲစဉ်အား အလျော်အစား မပြုလုပ်ဘဲ Cancel Match ပြုလုပ်ပြီး ကစားငွေပြန်အမ်းပေးပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (13)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (14)", "သာမန်ကစားခြင်းမဟုတ်ဘဲ ကြေးအဟာသိန်းကြား ထိုးကစားပါက အဆိုပါ user ၏ ကြေးထိုးအကြောင်းအား reject ပြုလုပ်ပါမည်။, isDarkMode = isDarkMode)
                 }
             }
         }
@@ -2260,11 +2336,11 @@ fun RulesScreen(onBack: () -> Unit) {
 }
 
 @Composable
-fun RuleItem(head: String, body: String) {
+fun RuleItem(head: String, body: String, isDarkMode: Boolean = false) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Text(head, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+        Text(head, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode))
         Spacer(Modifier.height(2.dp))
-        Text(body, fontSize = 13.sp, color = Color(0xFF374151), lineHeight = 20.sp)
+        Text(body, fontSize = 13.sp, color = darkSub(isDarkMode), lineHeight = 20.sp)
     }
 }
 
