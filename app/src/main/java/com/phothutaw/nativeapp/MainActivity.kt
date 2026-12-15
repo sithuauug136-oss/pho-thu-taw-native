@@ -109,13 +109,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(
-                colorScheme = if (isDarkMode) androidx.compose.material3.darkColorScheme(
-                    primary = Color(0xFFF04438),
-                    background = Color(0xFF111827),
-                    surface = Color(0xFF1F2937),
-                    onBackground = Color(0xFFF9FAFB),
-                    onSurface = Color(0xFFF9FAFB)
-                ) else androidx.compose.material3.lightColorScheme(
+                colorScheme = androidx.compose.material3.lightColorScheme(
                     primary = Color(0xFFE11D2E)
                 )
             ) {
@@ -143,6 +137,17 @@ fun App() {
     var teamLang by remember { mutableStateOf("my") }
     var isDarkMode by remember { mutableStateOf(false) }
 
+    androidx.compose.material3.MaterialTheme(
+        colorScheme = if (isDarkMode) androidx.compose.material3.darkColorScheme(
+            primary = Color(0xFFF04438),
+            background = Color(0xFF111827),
+            surface = Color(0xFF1F2937),
+            onBackground = Color(0xFFF9FAFB),
+            onSurface = Color(0xFFF9FAFB)
+        ) else androidx.compose.material3.lightColorScheme(
+            primary = Color(0xFFE11D2E)
+        )
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.bagan_bg),
@@ -195,6 +200,7 @@ fun App() {
         Screen.Lang -> LangScreen(currentLang = teamLang, onSelect = { teamLang = it }, isDarkMode = isDarkMode, onBack = { screen = Screen.Home })
     }
 
+    }
     }
 }
 
@@ -1893,7 +1899,7 @@ fun HistoryScreen(onBack: () -> Unit, token: String = "", isDarkMode: Boolean = 
                         }
                         Column(modifier = Modifier.fillMaxWidth().background(darkCard(isDarkMode)).border(1.dp, Color(0xFFEAECF0)).padding(vertical = 4.dp)) {
                             group.forEach { bet ->
-                                BetHistoryItem(bet = bet, onClick = { receiptBet = bet })
+                                BetHistoryItem(bet = bet, isDarkMode = isDarkMode, onClick = { receiptBet = bet })
                             }
                         }
                     }
@@ -1902,7 +1908,7 @@ fun HistoryScreen(onBack: () -> Unit, token: String = "", isDarkMode: Boolean = 
         }
         val rb = receiptBet
         if (rb != null) {
-            ReceiptDialog(bet = rb, onDismiss = { receiptBet = null })
+            ReceiptDialog(bet = rb, isDarkMode = isDarkMode, onDismiss = { receiptBet = null })
         }
     }
 }
@@ -1910,7 +1916,7 @@ fun HistoryScreen(onBack: () -> Unit, token: String = "", isDarkMode: Boolean = 
 enum class HistoryFilter { All, Pending, Won, Lost }
 
 @Composable
-fun BetHistoryItem(bet: Bet, onClick: () -> Unit = {}) {
+fun BetHistoryItem(bet: Bet, isDarkMode: Boolean = false, onClick: () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
@@ -1944,19 +1950,19 @@ fun BetHistoryItem(bet: Bet, onClick: () -> Unit = {}) {
 
 
 @Composable
-fun ReceiptDialog(bet: Bet, onDismiss: () -> Unit) {
+fun ReceiptDialog(bet: Bet, isDarkMode: Boolean = false, onDismiss: () -> Unit) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         Column(
-            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).padding(18.dp)
+            modifier = Modifier.fillMaxWidth().background(darkCard(isDarkMode), RoundedCornerShape(20.dp)).padding(18.dp)
         ) {
-            Text("ပြေစာ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("ပြေစာ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(8.dp))
             Text(bet.league + " • " + formatDate(bet.timestamp), color = darkSub(isDarkMode), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(12.dp))
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(bet.home, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text(bet.home, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                 Text("vs", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkSub(isDarkMode))
-                Text(bet.away, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                Text(bet.away, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = darkText(isDarkMode), modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(12.dp))
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFEAECF0)))
@@ -1983,7 +1989,7 @@ fun ReceiptDialog(bet: Bet, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun ReceiptRow(label: String, value: String) {
+fun ReceiptRow(label: String, value: String, isDarkMode: Boolean = false) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, fontSize = 13.sp, color = darkSub(isDarkMode))
         Text(value, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode))
