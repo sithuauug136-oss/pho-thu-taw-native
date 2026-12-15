@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -301,21 +302,22 @@ fun TopBar(onMenu: () -> Unit, isDark: Boolean = false, onToggleTheme: (() -> Un
     }
 }
 
-// ==================== Marquee Bar (web .marqueeBar + .marqueeTrack) ====================
-
-@Composable
-fun MarqueeBar(text: String? = null) {
+// ==================== Marquee Bar (web .marqueeBar + .fun MarqueeBar(text: String? = null) {
     val defaultMarqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။        "
     val marqueeText = text?.takeIf { it.isNotBlank() } ?: defaultMarqueeText
     var offsetPx by remember { mutableStateOf(0f) }
-    var oneCopyWidthPx by remember { mutableStateOf(0f) }
+    var trackWidthPx by remember { mutableStateOf(0f) }
+    var viewportWidthPx by remember { mutableStateOf(0f) }
     val density = androidx.compose.ui.platform.LocalDensity.current
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(16)
-            val period = oneCopyWidthPx
+            // Web: track starts pushed by 100% (padding-left:100%), translates 0 -> -100% of TRACK width in 22s.
+            // Track width here = container width + one full text copy. Loop period = that full track width,
+            // so the ENTIRE text enters from the right, crosses, and exits left before repeating.
+            val period = viewportWidthPx + trackWidthPx
             if (period > 10f) {
-                var pos = offsetPx + 1.8f
+                var pos = offsetPx + 2.2f
                 if (pos >= period) pos -= period
                 offsetPx = pos
             }
@@ -328,20 +330,18 @@ fun MarqueeBar(text: String? = null) {
             .background(Brush.verticalGradient(listOf(Color(0xFFE11D2E), Color(0xFFC8102E))), RoundedCornerShape(12.dp))
             .border(width = 1.5.dp, color = Color(0xFFFECDC2), shape = RoundedCornerShape(12.dp))
             .clip(RoundedCornerShape(12.dp))
+            .onSizeChanged { viewportWidthPx = it.width.toFloat() }
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
-        // Measure ONE copy first (invisible width anchor via onTextLayout on the doubled text:
-        // total width / 2 == one copy). Loop wraps exactly at the seam so the full text
-        // passes continuously with no truncation and no jump.
         Text(
-            marqueeText + marqueeText,
+            marqueeText,
             color = Color(0xFFFFF7ED), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             softWrap = false,
             onTextLayout = { layout ->
-                val total = layout.size.width.toFloat()
-                if (total > 0f) oneCopyWidthPx = total / 2f
+                val w = layout.size.width.toFloat()
+                if (w > 0f) trackWidthPx = w
             },
-            modifier = Modifier.offset(x = (-offsetPx / density.density).dp)
+            modifier = Modifier.offset(x = (viewportWidthPx - offsetPx) / density.density.dp).wrapContentWidth(unbounded = true)
         )
     }
 }
