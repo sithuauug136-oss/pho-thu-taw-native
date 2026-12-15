@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">Pho Thu Taw</string>
+
+    <!-- Login Screen -->
+    <string name="login_title">Pho Thu Taw</string>
+    <string name="login_subtitle">Sign in to your account</string>
+    <string name="username_hint">User Name</string>
+    <string name="password_hint">Password</string>
+    <string name="remember_me">Remember me</string>
+    <string name="login_button">Sign In</string>
+    <string name="login_error_invalid">Invalid username or password</string>
+    <string name="login_error_network">Network error. Please check your connection.</string>
+    <string name="login_error_unknown">An error occurred. Please try again.</string>
+
+    <!-- Home Screen -->
+    <string name="tab_mix">Mix</string>
+    <string name="tab_single">Single</string>
+    <string name="loading_matches">Loading matches…</string>
+    <string name="error_loading">Failed to load matches</string>
+    <string name="retry">Retry</string>
+    <string name="no_matches">No matches available</string>
+    <string name="match_status_open">Open</string>
+    <string name="match_status_finished">Finished</string>
+    <string name="handicap_label">HDP</string>
+    <string name="over_under_label">O/U</string>
+    <string name="price_label">Price</string>
+
+    <!-- Bet Slip -->
+    <string name="slip_title">Bet Slip</string>
+    <string name="slip_empty">No selections yet</string>
+    <string name="slip_stake_hint">Stake</string>
+    <string name="slip_combined_odds">Combined Odds</string>
+    <string name="slip_mix_commission">Mix Commission: 15%</string>
+    <string name="slip_single_commission_big">Single (Big) Commission: 5%</string>
+    <string name="slip_single_commission_small">Single (Small) Commission: 3%</string>
+    <string name="slip_potential_payout">Potential Payout</string>
+    <string name="slip_place_bet">Place Bet</string>
+    <string name="slip_clear_all">Clear All</string>
+    <string name="slip_remove">Remove</string>
+
+    <!-- History -->
+    <string name="history_title">Bet History</string>
+    <string name="history_filter_all">All</string>
+    <string name="history_filter_pending">Pending</string>
+    <string name="history_filter_won">Won</string>
+    <string name="history_filter_lost">Lost</string>
+    <string name="history_empty">No bets yet</string>
+    <string name="history_date_format">MMM dd, yyyy HH:mm</string>
+
+    <!-- Wallet -->
+    <string name="wallet_title">Wallet</string>
+    <string name="wallet_balance">Balance</string>
+    <string name="wallet_entries">Transactions</string>
+    <string name="wallet_filter_all">All</string>
+    <string name="wallet_filter_credit">Credit</string>
+    <string name="wallet_filter_debit">Debit</string>
+    <string name="wallet_empty">No transactions</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="error">Error</string>
+    <string name="success">Success</string>
+</resources>
