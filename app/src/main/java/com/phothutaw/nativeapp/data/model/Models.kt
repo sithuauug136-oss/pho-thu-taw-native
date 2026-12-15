@@ -183,6 +183,26 @@ data class MatchesWrapper(
     val matches: List<RawMatch>? = null
 )
 
+
+@Serializable
+data class RemoteConfig(
+    val marquee: String? = null,
+    val oddsGuide: List<OddsSection>? = null,
+    val rules: List<RuleItemData>? = null
+)
+
+@Serializable
+data class OddsSection(
+    val h: String = "",
+    val lines: List<String> = emptyList()
+)
+
+@Serializable
+data class RuleItemData(
+    val h: String = "",
+    val b: String = ""
+)
+
 // ==================== Bet Calculator (verified rules) ====================
 
 object BetCalculator {
