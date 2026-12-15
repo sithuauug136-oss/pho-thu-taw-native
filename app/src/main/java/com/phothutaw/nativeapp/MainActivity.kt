@@ -277,14 +277,15 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
                 val response = withContext(Dispatchers.IO) {
                     PhoThuTawApiProvider.getApi().getMatches()
                 }
-                val allMatches = response.all?.matches ?: emptyList()
+                val rawMatches = response.all?.matches ?: emptyList()
+                val allMatches = rawMatches.map { it.toMatch() }
                 if (allMatches.isNotEmpty()) {
                     matches = allMatches
                 } else {
                     // Fallback to demo
                     val jsonText = context.assets.open("demo_matches.json").bufferedReader().use { it.readText() }
                     val demoResponse = Json.decodeFromString<Api555Response>(jsonText)
-                    matches = demoResponse.all?.matches ?: emptyList()
+                    matches = (demoResponse.all?.matches ?: emptyList()).map { it.toMatch() }
                 }
             } catch (e: Exception) {
                 error = "Network error: ${e.message}"
@@ -292,7 +293,7 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
                 try {
                     val jsonText = context.assets.open("demo_matches.json").bufferedReader().use { it.readText() }
                     val demoResponse = Json.decodeFromString<Api555Response>(jsonText)
-                    matches = demoResponse.all?.matches ?: emptyList()
+                    matches = (demoResponse.all?.matches ?: emptyList()).map { it.toMatch() }
                 } catch (e2: Exception) {
                     error = "Failed to load data"
                 }
