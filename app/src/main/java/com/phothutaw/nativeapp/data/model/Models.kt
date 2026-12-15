@@ -1,5 +1,6 @@
 package com.phothutaw.nativeapp.data.model
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
 import kotlin.math.roundToLong
@@ -48,6 +49,58 @@ data class PushResponse(
     val wallet: Int? = null,
     val error: String? = null
 )
+
+// ==================== Raw 555 API shapes (nested objects) ====================
+
+@Serializable
+data class RawLeague(
+    val id: Long? = null,
+    val name: String? = null
+)
+
+@Serializable
+data class RawTeam(
+    val id: Long? = null,
+    val name: String? = null,
+    val engName: String? = null
+)
+
+@Serializable
+data class RawMatch(
+    val id: Long = 0,
+    val league: RawLeague? = null,
+    val home: RawTeam? = null,
+    val away: RawTeam? = null,
+    val startTime: String? = null,
+    val odds: Double? = null,
+    val price: Int? = null,
+    val homeUpper: Boolean? = null,
+    val goalTotal: Double? = null,
+    val goalTotalPrice: Int? = null,
+    val highTax: Boolean? = null,
+    val finished: Boolean? = null,
+    val homeScore: Int? = null,
+    val awayScore: Int? = null
+) {
+    fun toMatch(): Match = Match(
+        id = id,
+        league = league?.name ?: "",
+        home = home?.engName ?: home?.name ?: "",
+        away = away?.engName ?: away?.name ?: "",
+        time = startTime?.take(16)?.replace("T", " ") ?: "",
+        startTime = startTime ?: "",
+        odds = odds ?: 0.0,
+        price = price ?: 0,
+        homeUpper = homeUpper ?: false,
+        goalTotal = goalTotal ?: 0.0,
+        goalTotalPrice = goalTotalPrice ?: 0,
+        highTax = highTax ?: false,
+        big = !(highTax ?: false),
+        finished = finished ?: false,
+        homeScore = homeScore,
+        awayScore = awayScore
+    )
+}
 
 // ==================== Core Domain Models ====================
 
@@ -123,7 +176,7 @@ data class Api555Response(
 
 @Serializable
 data class MatchesWrapper(
-    val matches: List<Match>? = null
+    val matches: List<RawMatch>? = null
 )
 
 // ==================== Bet Calculator (verified rules) ====================
@@ -161,7 +214,7 @@ object BetCalculator {
     }
 
     fun calculateMixPayout(stake: Long, decimalOdds: List<Double>): Long {
-        val netOdds = mixNetOdds(decimalOdds)
+        val netOdds = mixNetOdds(picksOdds = decimalOdds)
         return (stake * netOdds).roundToLong()
     }
 
