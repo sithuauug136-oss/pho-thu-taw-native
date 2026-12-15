@@ -131,13 +131,14 @@ fun App() {
     }
     var token by remember { mutableStateOf<String?>(null) }
     var detailMatch by remember { mutableStateOf<Match?>(null) }
+    var teamLang by remember { mutableStateOf("my") }
 
     when (screen) {
         Screen.Login -> LoginScreen(onLoginSuccess = { t ->
             token = t
             screen = Screen.Home
         })
-        Screen.Home -> HomeScreen(token = token ?: "", onLogout = {
+        Screen.Home -> HomeScreen(token = token ?: "", teamLang = teamLang, onLogout = {
             token = null
             screen = Screen.Login
         }, onNavigate = { screen = it }, onOpenDetail = { m ->
@@ -151,14 +152,14 @@ fun App() {
         Screen.Detail -> {
             val dm = detailMatch
             if (dm != null) {
-                DetailScreen(match = dm, onBack = { screen = Screen.Home })
+                DetailScreen(match = dm, teamLang = teamLang, onBack = { screen = Screen.Home })
             } else {
                 screen = Screen.Home
             }
         }
         Screen.Odds -> OddsScreen(onBack = { screen = Screen.Home })
         Screen.ChangePw -> ChangePwScreen(token = token ?: "", onBack = { screen = Screen.Home })
-        Screen.Lang -> LangScreen(onBack = { screen = Screen.Home })
+        Screen.Lang -> LangScreen(currentLang = teamLang, onSelect = { teamLang = it }, onBack = { screen = Screen.Home })
     }
 }
 
@@ -178,17 +179,20 @@ val TOP_LEAGUES = listOf(
 fun MenuTile(icon: String, title: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
         modifier = modifier
+            .height(132.dp)
             .background(Color.White.copy(alpha = 0.88f), RoundedCornerShape(16.dp))
             .border(1.5.dp, Color(0xFFFEE4E2), RoundedCornerShape(16.dp))
             .clickable { onClick() }
-            .padding(horizontal = 10.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
         Text(icon, fontSize = 24.sp)
         Spacer(Modifier.height(6.dp))
-        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF101828), textAlign = TextAlign.Center)
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF101828), textAlign = TextAlign.Center, maxLines = 2)
         if (sub.isNotEmpty()) {
-            Text(sub, fontSize = 11.sp, color = Color(0xFF667085), textAlign = TextAlign.Center)
+            Spacer(Modifier.height(2.dp))
+            Text(sub, fontSize = 11.sp, color = Color(0xFF667085), textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }
@@ -228,12 +232,17 @@ fun TopBar(onMenu: () -> Unit) {
 
 @Composable
 fun MarqueeBar() {
-    val marqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။    "
+    val marqueeText = "ဖိုးသူတော်ကို အားပေးကြတဲ့ ချစ်ညီကိုယ်တစ်ဦးချင်းစီကို ကျေးဇူးအများကြီး တင်ပါတယ်။ မကြာခင်မှာ ဖိုးသူတော် ဆော့ဝဲမှာ ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေနဲ့ ဘောနပ်အစီအစဉ်တွေ များစွာ ပြုလုပ်ဖို့ အစီအစဉ်ရှိပါကြောင်း သတင်းကောင်းပါးအပ်ပါသည်။        "
     val scrollState = rememberScrollState()
     LaunchedEffect(Unit) {
         while (true) {
-            scrollState.animateScrollTo(scrollState.maxValue, animationSpec = androidx.compose.animation.core.tween(12000, easing = androidx.compose.animation.core.LinearEasing))
-            scrollState.scrollTo(0)
+            val max = scrollState.maxValue
+            if (max > 0) {
+                scrollState.animateScrollTo(max / 2, animationSpec = androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing))
+                scrollState.scrollTo(0)
+            } else {
+                kotlinx.coroutines.delay(600)
+            }
         }
     }
     Box(
@@ -246,7 +255,7 @@ fun MarqueeBar() {
             .padding(horizontal = 10.dp, vertical = 9.dp)
     ) {
         Text(
-            marqueeText,
+            marqueeText + marqueeText,
             color = Color(0xFFFFF7ED), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1,
             modifier = Modifier.horizontalScroll(scrollState, reverseScrolling = false)
         )
@@ -256,7 +265,7 @@ fun MarqueeBar() {
 // ==================== Home Screen ====================
 
 @Composable
-fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit, onOpenDetail: (Match) -> Unit = {}) {
+fun HomeScreen(token: String, teamLang: String = "my", onLogout: () -> Unit, onNavigate: (Screen) -> Unit, onOpenDetail: (Match) -> Unit = {}) {
     var matches by remember { mutableStateOf<List<Match>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -358,6 +367,15 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
     val smallMatches = sortedMatches.filter { !it.big }
 
     Box(modifier = Modifier.fillMaxSize().background(if (viewMode == ViewMode.Menu) Color(0xFFFBEED3) else Color(0xFFF2F3F7))) {
+        if (viewMode == ViewMode.Menu) {
+            Image(
+                painter = painterResource(id = R.drawable.bagan_bg),
+                contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFF1D6).copy(alpha = 0.72f), Color(0xFFFEF3C7).copy(alpha = 0.78f), Color(0xFFF2F3F7)))))
+        }
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top
@@ -451,7 +469,8 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
                     else selectedBets.add(SelectedBet(match.id, side, odds, price, match))
                 },
                 isLoading = isLoading,
-                onOpenDetail = onOpenDetail
+                onOpenDetail = onOpenDetail,
+                teamLang = teamLang
             )
         }
 
@@ -612,7 +631,8 @@ fun MatchesView(
     selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
     onToggle: (BetSide, Double, Int, Match) -> Unit,
     isLoading: Boolean,
-    onOpenDetail: (Match) -> Unit = {}
+    onOpenDetail: (Match) -> Unit = {},
+    teamLang: String = "my"
 ) {
     val scrollState = rememberScrollState()
 
@@ -726,14 +746,16 @@ fun MatchesView(
                                 match = match,
                                 selectedBets = selectedBets,
                                 onToggle = onToggle,
-                                onOpenDetail = onOpenDetail
+                                onOpenDetail = onOpenDetail,
+                                teamLang = teamLang
                             )
                         } else {
                             SingleMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
                                 onToggle = onToggle,
-                                onOpenDetail = onOpenDetail
+                                onOpenDetail = onOpenDetail,
+                                teamLang = teamLang
                             )
                         }
                     }
@@ -744,14 +766,16 @@ fun MatchesView(
                                 match = match,
                                 selectedBets = selectedBets,
                                 onToggle = onToggle,
-                                onOpenDetail = onOpenDetail
+                                onOpenDetail = onOpenDetail,
+                                teamLang = teamLang
                             )
                         } else {
                             SingleMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
                                 onToggle = onToggle,
-                                onOpenDetail = onOpenDetail
+                                onOpenDetail = onOpenDetail,
+                                teamLang = teamLang
                             )
                         }
                     }
@@ -762,14 +786,16 @@ fun MatchesView(
                                 match = match,
                                 selectedBets = selectedBets,
                                 onToggle = onToggle,
-                                onOpenDetail = onOpenDetail
+                                onOpenDetail = onOpenDetail,
+                                teamLang = teamLang
                             )
                         } else {
                             SingleMatchCard(
                                 match = match,
                                 selectedBets = selectedBets,
                                 onToggle = onToggle,
-                                onOpenDetail = onOpenDetail
+                                onOpenDetail = onOpenDetail,
+                                teamLang = teamLang
                             )
                         }
                     }
@@ -807,7 +833,8 @@ fun MixMatchCard(
     match: Match,
     selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
     onToggle: (BetSide, Double, Int, Match) -> Unit,
-    onOpenDetail: (Match) -> Unit = {}
+    onOpenDetail: (Match) -> Unit = {},
+    teamLang: String = "my"
 ) {
     val isSelected = { side: BetSide -> selectedBets.any { it.matchId == match.id && it.side == side } }
     val upBadge = lineBadge(match)
@@ -865,7 +892,7 @@ fun MixMatchCard(
             // mgrid row: Home | Away
             Row(modifier = Modifier.fillMaxWidth()) {
                 MixCell(
-                    label = match.home,
+                    label = teamName(match, "home", teamLang),
                     modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) upBadge else "",
                     selected = isSelected(BetSide.HOME),
@@ -875,7 +902,7 @@ fun MixMatchCard(
                     onClick = { onToggle(BetSide.HOME, match.odds, pickedPrice(match, BetSide.HOME), match) }
                 )
                 MixCell(
-                    label = match.away,
+                    label = teamName(match, "away", teamLang),
                     modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) "" else upBadge,
                     selected = isSelected(BetSide.AWAY),
@@ -998,7 +1025,8 @@ fun SingleMatchCard(
     match: Match,
     selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
     onToggle: (BetSide, Double, Int, Match) -> Unit,
-    onOpenDetail: (Match) -> Unit = {}
+    onOpenDetail: (Match) -> Unit = {},
+    teamLang: String = "my"
 ) {
     val isSelected = { side: BetSide -> selectedBets.any { it.matchId == match.id && it.side == side } }
     // For single mode, web uses _singlePrice/_singleOdds etc if available; we use base fields
@@ -1062,7 +1090,7 @@ fun SingleMatchCard(
             // srow: Home | Away
             Row(modifier = Modifier.fillMaxWidth()) {
                 SingleCell(
-                    label = match.home,
+                    label = teamName(match, "home", teamLang),
                     modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) upBadge else "",
                     selected = isSelected(BetSide.HOME),
@@ -1072,7 +1100,7 @@ fun SingleMatchCard(
                     onClick = { onToggle(BetSide.HOME, effOdds, pickedPrice(match, BetSide.HOME), match) }
                 )
                 SingleCell(
-                    label = match.away,
+                    label = teamName(match, "away", teamLang),
                     modifier = Modifier.weight(1f),
                     badge = if (match.homeUpper) "" else upBadge,
                     selected = isSelected(BetSide.AWAY),
@@ -1328,7 +1356,7 @@ fun BetSlipBar(
 // ==================== Match Detail (web .detailCard) ====================
 
 @Composable
-fun DetailScreen(match: Match, onBack: () -> Unit) {
+fun DetailScreen(match: Match, teamLang: String = "my", onBack: () -> Unit) {
     var overlaySide by remember { mutableStateOf<BetSide?>(null) }
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -1372,7 +1400,7 @@ fun DetailScreen(match: Match, onBack: () -> Unit) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(match.home, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else Color(0xFF101828), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(teamName(match, "home", teamLang), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else Color(0xFF101828), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (match.homeUpper) {
                         Spacer(Modifier.height(6.dp))
                         Box(modifier = Modifier.background(Color(0xFFECFDF3), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -1385,7 +1413,7 @@ fun DetailScreen(match: Match, onBack: () -> Unit) {
                 Text("Vs", fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE11D2E))
                 Spacer(Modifier.width(4.dp))
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(match.away, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else Color(0xFF101828), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(teamName(match, "away", teamLang), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = if (match.big) Color.White else Color(0xFF101828), textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (!match.homeUpper) {
                         Spacer(Modifier.height(6.dp))
                         Box(modifier = Modifier.background(Color(0xFFECFDF3), RoundedCornerShape(999.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
@@ -1399,7 +1427,7 @@ fun DetailScreen(match: Match, onBack: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 DetailPickButton(
-                    title = match.home,
+                    title = teamName(match, "home", teamLang),
                     badgeText = if (match.homeUpper) lineBadge(match) else "",
                     selected = overlaySide == BetSide.HOME,
                     isBig = match.big,
@@ -1407,7 +1435,7 @@ fun DetailScreen(match: Match, onBack: () -> Unit) {
                     onClick = { overlaySide = BetSide.HOME }
                 )
                 DetailPickButton(
-                    title = match.away,
+                    title = teamName(match, "away", teamLang),
                     badgeText = if (match.homeUpper) "" else lineBadge(match),
                     selected = overlaySide == BetSide.AWAY,
                     isBig = match.big,
@@ -1668,7 +1696,7 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
 }
 
 @Composable
-fun LangScreen(onBack: () -> Unit) {
+fun LangScreen(currentLang: String = "my", onSelect: (String) -> Unit = {}, onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("ဘာသာစကားရွေးရန်", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
@@ -1676,21 +1704,22 @@ fun LangScreen(onBack: () -> Unit) {
         }
         Text("အသင်းနာမည် ဘာသာစကား", fontSize = 13.sp, color = Color(0xFF667085), modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
+            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).clickable { onSelect("my") }.padding(horizontal = 13.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("🇲🇲", fontSize = 22.sp)
             Text("မြန်မာ အသင်းနာမည်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D2939), modifier = Modifier.weight(1f))
-            Text("✓", fontSize = 16.sp, color = Color(0xFFE11D2E))
+            if (currentLang == "my") Text("✓", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE11D2E))
         }
         Spacer(Modifier.height(10.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
+            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).clickable { onSelect("en") }.padding(horizontal = 13.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text("🇬🇧", fontSize = 22.sp)
             Text("English အသင်းနာမည်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D2939), modifier = Modifier.weight(1f))
+            if (currentLang == "en") Text("✓", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFE11D2E))
         }
         Spacer(Modifier.height(10.dp))
         Text("မှတ်ချက်: UI ဘာသာစကားသည် မြန်မာလိုသာ ဖော်ပြသည် (Web အတိုင်း)။ အသင်းနာမည်ကိုသာ ပြောင်းနိုင်သည်။", fontSize = 12.sp, color = Color(0xFF667085))
@@ -2205,6 +2234,13 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFFFBEED3))) {
+        Image(
+            painter = painterResource(id = R.drawable.bagan_bg),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFF1F2).copy(alpha = 0.35f), Color(0xFFFEF3C7).copy(alpha = 0.45f)))))
     Column(
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Center,
@@ -2304,6 +2340,14 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
 }
 
 // ==================== Helpers ====================
+
+fun teamName(m: Match, side: String, teamLang: String): String {
+    return if (teamLang == "my") {
+        if (side == "home") (m.homeMy.ifEmpty { m.home }) else (m.awayMy.ifEmpty { m.away })
+    } else {
+        if (side == "home") m.home else m.away
+    }
+}
 
 fun lineBadge(m: Match): String {
     val o = m.odds
