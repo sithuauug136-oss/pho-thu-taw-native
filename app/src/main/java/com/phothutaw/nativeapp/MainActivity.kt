@@ -58,6 +58,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -133,6 +134,26 @@ fun App() {
     var detailMatch by remember { mutableStateOf<Match?>(null) }
     var teamLang by remember { mutableStateOf("my") }
 
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.bagan_bg),
+            contentDescription = null,
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFFFFF7ED).copy(alpha = 0.82f),
+                            Color(0xFFFFF3E0).copy(alpha = 0.86f),
+                            Color(0xFFF2F3F7).copy(alpha = 0.92f)
+                        )
+                    )
+                )
+        )
     when (screen) {
         Screen.Login -> LoginScreen(onLoginSuccess = { t ->
             token = t
@@ -160,6 +181,8 @@ fun App() {
         Screen.Odds -> OddsScreen(onBack = { screen = Screen.Home })
         Screen.ChangePw -> ChangePwScreen(token = token ?: "", onBack = { screen = Screen.Home })
         Screen.Lang -> LangScreen(currentLang = teamLang, onSelect = { teamLang = it }, onBack = { screen = Screen.Home })
+    }
+
     }
 }
 
@@ -238,10 +261,12 @@ fun MarqueeBar() {
         while (true) {
             val max = scrollState.maxValue
             if (max > 0) {
-                scrollState.animateScrollTo(max / 2, animationSpec = androidx.compose.animation.core.tween(14000, easing = androidx.compose.animation.core.LinearEasing))
+                val half = max / 2
+                val duration = (half / 12).coerceIn(4000, 16000)
+                scrollState.animateScrollTo(half, animationSpec = androidx.compose.animation.core.tween(duration, easing = androidx.compose.animation.core.LinearEasing))
                 scrollState.scrollTo(0)
             } else {
-                kotlinx.coroutines.delay(600)
+                kotlinx.coroutines.delay(400)
             }
         }
     }
@@ -1645,6 +1670,9 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
     var oldPw by remember { mutableStateOf("") }
     var newPw by remember { mutableStateOf("") }
     var confirmPw by remember { mutableStateOf("") }
+    var oldPwVisible by remember { mutableStateOf(false) }
+    var newPwVisible by remember { mutableStateOf(false) }
+    var confirmPwVisible by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
     var isOk by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -1660,13 +1688,28 @@ fun ChangePwScreen(token: String, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(12.dp))
         Text("စကားဝှက်အဟောင်း", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
-        OutlinedTextField(value = oldPw, onValueChange = { oldPw = it }, placeholder = { Text("စကားဝှက်အဟောင်း ထည့်ပါ") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = oldPw, onValueChange = { oldPw = it }, placeholder = { Text("စကားဝှက်အဟောင်း ထည့်ပါ") }, visualTransformation = if (oldPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { oldPwVisible = !oldPwVisible }) {
+                            Text(if (oldPwVisible) "🙈" else "👁", fontSize = 18.sp)
+                        }
+                    }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         Text("စကားဝှက်အသစ်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
-        OutlinedTextField(value = newPw, onValueChange = { newPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထည့်ပါ") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = newPw, onValueChange = { newPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထည့်ပါ") }, visualTransformation = if (newPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { newPwVisible = !newPwVisible }) {
+                            Text(if (newPwVisible) "🙈" else "👁", fontSize = 18.sp)
+                        }
+                    }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         Text("စကားဝှက်အသစ် (ထပ်မံ)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
-        OutlinedTextField(value = confirmPw, onValueChange = { confirmPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထပ်မံ ထည့်ပါ") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(value = confirmPw, onValueChange = { confirmPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထပ်မံ ထည့်ပါ") }, visualTransformation = if (confirmPwVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { confirmPwVisible = !confirmPwVisible }) {
+                            Text(if (confirmPwVisible) "🙈" else "👁", fontSize = 18.sp)
+                        }
+                    }, singleLine = true, modifier = Modifier.fillMaxWidth())
         if (msg != null) {
             Spacer(Modifier.height(10.dp))
             Box(modifier = Modifier.fillMaxWidth().background(if (isOk) Color(0xFFECFDF3) else Color(0xFFFEF3F2), RoundedCornerShape(14.dp)).border(1.dp, if (isOk) Color(0xFFABEFC6) else Color(0xFFFECDCA), RoundedCornerShape(14.dp)).padding(12.dp)) {
@@ -2216,6 +2259,7 @@ fun RuleItem(head: String, body: String) {
 fun LoginScreen(onLoginSuccess: (String) -> Unit) {
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
     var rememberMe by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
@@ -2248,7 +2292,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
     ) {
         Card(
             modifier = Modifier.fillMaxWidth().padding(24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.62f))
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -2280,7 +2324,12 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                     label = { Text("Password") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        TextButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Text(if (passwordVisible) "🙈" else "👁", fontSize = 18.sp)
+                        }
+                    },
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Password,
                         imeAction = ImeAction.Done
