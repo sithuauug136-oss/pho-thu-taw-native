@@ -2084,7 +2084,7 @@ fun WalletScreen(onBack: () -> Unit, token: String = "", isDarkMode: Boolean = f
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(filtered) { entry ->
-                    WalletItem(entry = entry)
+                    WalletItem(entry = entry, isDarkMode = isDarkMode)
                 }
             }
         }
@@ -2094,13 +2094,13 @@ fun WalletScreen(onBack: () -> Unit, token: String = "", isDarkMode: Boolean = f
 enum class WalletFilter { All, Credit, Debit }
 
 @Composable
-fun WalletItem(entry: com.phothutaw.nativeapp.data.model.WalletEntry) {
+fun WalletItem(entry: com.phothutaw.nativeapp.data.model.WalletEntry, isDarkMode: Boolean = false) {
     Column(
-        modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
+        modifier = Modifier.fillMaxWidth().background(darkCard(isDarkMode), RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Text(
             (if (entry.amount > 0) "+" else "") + formatNumber(entry.amount) + " Ks • " + entry.note,
-            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828)
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = darkText(isDarkMode)
         )
         Spacer(Modifier.height(2.dp))
         Text(entry.date, fontSize = 12.sp, color = darkSub(isDarkMode))
@@ -2321,20 +2321,20 @@ fun RulesScreen(onBack: () -> Unit, isDarkMode: Boolean = false) {
                 ) {
                     Text("စည်းကမ်းသတ်မှတ်ချက်များ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
                     Spacer(Modifier.height(8.dp))
-                    RuleItem("Rule No (1)", "ဘော်ဒီ/ဂိုးပေါင်းများကို အနည်းဆုံး (1000) ကျပ်မှ အများဆုံး (500000) ကျပ်အထိ ကစားနိုင်ပါသည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (2)", "မောင်းကို အနည်းဆုံး (၂) ပွဲမှ (၁၁/၁၂) ပွဲအထိ ကစားနိုင်ပြီး၊ ရွေးချယ်ထားသောပွဲစဉ်များအတွင်းမှ ပွဲပျက်ခဲ့လျှင် ကျန်ပွဲစဉ်များအတိုင်း အပြောင်းအလဲမရှိ အလျော်အစားဆက်လက် လုပ်ဆောင်ပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (3)", "ရွေးထားသော မောင်းများမှ ပွဲစဉ်အကုန် မကန်ဖြစ်ပါက ကစားငွေအား ပြန်လည်ရရှိပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (4)", "သတ်မှတ်ရက်အတွင်း နောက်တစ်နေ့ 10:30 am အတွင်း result(ပွဲစဉ်မပြီးသော) မထွက်သော ပွဲစဉ်များအား အလျော်အစား ပြုလုပ်ပေးမည်မဟုတ်ပါ။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (5)", "ဘော်ဒီ / ဂိုးပေါင်း ကစားရာတွင် ပွဲကြီး ပွဲသေး ပေါ်မူတည်ပြီး အကောက်မတူပါ။\nပွဲကြီး 5% ပွဲသေး 3% ကောက်ပါသည်။\nပွဲကြီးကို အနက်ရောင်အကွက်ဖြင့် ပြ၍ ပွဲသေးကို မီးခိုးရောင်အကွက်ဖြင့် ပိုင်းခြားထားပါသည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (6)", "ဂိုးရလဒ်များကို မြန်မာကြေးထွက်ရှိသော Betting Company များဖြင့် အလျော်အစား ပြုလုပ်ပြီး အဆိုပါ Company များမှ 10:30 am ထိမထွက်ရှိပါက Flash Score / Live Score အားကြည့်ရှုပြီး မတွေ့ရှိပါက သက်ဆိုင်ရာ အဖွဲ့ချုပ်၏ ရလဒ်ကို အတည်ပြုပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (7)", "ဂိုးရလဒ်များထည့်သွင်းရာတွင် အချို့ပွဲစဉ်များသည် ညပိုင်းတွင် ရလဒ်တစ်မျိုး ထွက်ပေါ်ပြီး မနက်ပိုင်းတွင် ရလဒ်တစ်မျိုးဖြင့် ပြင်ဆင်ပြောင်းလဲထွက်ပေါ်ခြင်းများ ရှိပါက နေ့ခင်း (12:00 pm) အထိသာ အကြောင်းကြားခြင်းများအား လက်ခံပြင်ဆင်ပြောင်းလဲပေးပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (8)", "အချိန်စောကန်သွားသော ပွဲစဉ်များ ရှိခဲ့လျှင် အခြား Betting Company များနည်းတူမဟုတ်ပဲ Pho Thu Taw တွင်မူလအချိန်အတိုင်းဖွင့်ထားမိပါက အဆိုပါပွဲအား cancel match ပြုလုပ်ပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (9)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (10)", "အငြင်းပွားဖွယ်ရာ ကိစ္စများပေါ်ပေါက်လာပါက အများနှင့် နိုင်မည်သုံးသပ်ရသည့်အတွက် Pho Thu Taw ၏ ဆုံးဖြတ်ချက်သာ အတည်မှတ်ယူပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (11)", "နည်းပညာချို့ယွင်းရှိ၍ အခြားသော betting company များနှင့် စျေးနှုန်းပေါက်ကြေး (လွန်စွာ) ကွဲလွဲမှု ဖြစ်ပေါ်မိပါက ၎င်းစျေးဖြင့်ယူထားသော ဘော်ဒီစောင်များအား Cancel ပြုလုပ်ပြီး မောင်းအစောင့်များတွင် အဆိုပါပွဲအား Cancel ပြုလုပ်ပြီး ကျန်အသင်းများဖြင့် အလျော်အစားပြုလုပ်ပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (12)", "ပွဲမှန်မဟုတ်သော ပွဲစဉ်များပါရှိပါက ၎င်းပွဲစဉ်အား အလျော်အစား မပြုလုပ်ဘဲ Cancel Match ပြုလုပ်ပြီး ကစားငွေပြန်အမ်းပေးပါမည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (13)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။, isDarkMode = isDarkMode)
-                    RuleItem("Rule No (14)", "သာမန်ကစားခြင်းမဟုတ်ဘဲ ကြေးအဟာသိန်းကြား ထိုးကစားပါက အဆိုပါ user ၏ ကြေးထိုးအကြောင်းအား reject ပြုလုပ်ပါမည်။, isDarkMode = isDarkMode)
+                    RuleItem("Rule No (1)", "ဘော်ဒီ/ဂိုးပေါင်းများကို အနည်းဆုံး (1000) ကျပ်မှ အများဆုံး (500000) ကျပ်အထိ ကစားနိုင်ပါသည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (2)", "မောင်းကို အနည်းဆုံး (၂) ပွဲမှ (၁၁/၁၂) ပွဲအထိ ကစားနိုင်ပြီး၊ ရွေးချယ်ထားသောပွဲစဉ်များအတွင်းမှ ပွဲပျက်ခဲ့လျှင် ကျန်ပွဲစဉ်များအတိုင်း အပြောင်းအလဲမရှိ အလျော်အစားဆက်လက် လုပ်ဆောင်ပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (3)", "ရွေးထားသော မောင်းများမှ ပွဲစဉ်အကုန် မကန်ဖြစ်ပါက ကစားငွေအား ပြန်လည်ရရှိပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (4)", "သတ်မှတ်ရက်အတွင်း နောက်တစ်နေ့ 10:30 am အတွင်း result(ပွဲစဉ်မပြီးသော) မထွက်သော ပွဲစဉ်များအား အလျော်အစား ပြုလုပ်ပေးမည်မဟုတ်ပါ။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (5)", "ဘော်ဒီ / ဂိုးပေါင်း ကစားရာတွင် ပွဲကြီး ပွဲသေး ပေါ်မူတည်ပြီး အကောက်မတူပါ။\nပွဲကြီး 5% ပွဲသေး 3% ကောက်ပါသည်။\nပွဲကြီးကို အနက်ရောင်အကွက်ဖြင့် ပြ၍ ပွဲသေးကို မီးခိုးရောင်အကွက်ဖြင့် ပိုင်းခြားထားပါသည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (6)", "ဂိုးရလဒ်များကို မြန်မာကြေးထွက်ရှိသော Betting Company များဖြင့် အလျော်အစား ပြုလုပ်ပြီး အဆိုပါ Company များမှ 10:30 am ထိမထွက်ရှိပါက Flash Score / Live Score အားကြည့်ရှုပြီး မတွေ့ရှိပါက သက်ဆိုင်ရာ အဖွဲ့ချုပ်၏ ရလဒ်ကို အတည်ပြုပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (7)", "ဂိုးရလဒ်များထည့်သွင်းရာတွင် အချို့ပွဲစဉ်များသည် ညပိုင်းတွင် ရလဒ်တစ်မျိုး ထွက်ပေါ်ပြီး မနက်ပိုင်းတွင် ရလဒ်တစ်မျိုးဖြင့် ပြင်ဆင်ပြောင်းလဲထွက်ပေါ်ခြင်းများ ရှိပါက နေ့ခင်း (12:00 pm) အထိသာ အကြောင်းကြားခြင်းများအား လက်ခံပြင်ဆင်ပြောင်းလဲပေးပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (8)", "အချိန်စောကန်သွားသော ပွဲစဉ်များ ရှိခဲ့လျှင် အခြား Betting Company များနည်းတူမဟုတ်ပဲ Pho Thu Taw တွင်မူလအချိန်အတိုင်းဖွင့်ထားမိပါက အဆိုပါပွဲအား cancel match ပြုလုပ်ပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (9)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (10)", "အငြင်းပွားဖွယ်ရာ ကိစ္စများပေါ်ပေါက်လာပါက အများနှင့် နိုင်မည်သုံးသပ်ရသည့်အတွက် Pho Thu Taw ၏ ဆုံးဖြတ်ချက်သာ အတည်မှတ်ယူပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (11)", "နည်းပညာချို့ယွင်းရှိ၍ အခြားသော betting company များနှင့် စျေးနှုန်းပေါက်ကြေး (လွန်စွာ) ကွဲလွဲမှု ဖြစ်ပေါ်မိပါက ၎င်းစျေးဖြင့်ယူထားသော ဘော်ဒီစောင်များအား Cancel ပြုလုပ်ပြီး မောင်းအစောင့်များတွင် အဆိုပါပွဲအား Cancel ပြုလုပ်ပြီး ကျန်အသင်းများဖြင့် အလျော်အစားပြုလုပ်ပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (12)", "ပွဲမှန်မဟုတ်သော ပွဲစဉ်များပါရှိပါက ၎င်းပွဲစဉ်အား အလျော်အစား မပြုလုပ်ဘဲ Cancel Match ပြုလုပ်ပြီး ကစားငွေပြန်အမ်းပေးပါမည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (13)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။", isDarkMode = isDarkMode)
+                    RuleItem("Rule No (14)", "သာမန်ကစားခြင်းမဟုတ်ဘဲ ကြေးအဟာသိန်းကြား ထိုးကစားပါက အဆိုပါ user ၏ ကြေးထိုးအကြောင်းအား reject ပြုလုပ်ပါမည်။", isDarkMode = isDarkMode)
                 }
             }
         }
