@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Debug APK
+    name: Build Release APK
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -33,51 +33,27 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Prepare stable signing keystore (from secret, else generate once)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/debug.keystore
+            echo "Using KEYSTORE_B64 secret (stable signing)."
+          elif [ -f app/debug.keystore ]; then
+            echo "Using checked-in app/debug.keystore (stable signing)."
+          else
+            echo "No stable keystore found: generating ephemeral keystore (install-over will require uninstall this once)."
+            keytool -genkeypair -keystore app/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Pho Thu Taw,O=Pho Thu Taw,C=MM"
+          fi
+          ls -lh app/debug.keystore
 
-      - name: Upload Debug APK
+      - name: Build Release APK (stable-signed, minified)
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: pho-thu-taw-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 30
-
-  # Optional: Release build (requires keystore secrets)
-  # Uncomment and configure secrets in GitHub repository settings to enable
-  # release:
-  #   name: Build Release APK
-  #   runs-on: ubuntu-latest
-  #   timeout-minutes: 30
-  #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  #   needs: build
-  #   steps:
-  #     - name: Checkout repository
-  #       uses: actions/checkout@v4
-  #
-  #     - name: Set up JDK 17
-  #       uses: actions/setup-java@v4
-  #       with:
-  #         distribution: temurin
-  #         java-version: 17
-  #         cache: gradle
-  #
-  #     - name: Validate Gradle wrapper
-  #       uses: gradle/actions/wrapper-validation@v3
-  #
-  #     - name: Make gradlew executable
-  #       run: chmod +x ./gradlew
-  #
-  #     - name: Build Release APK
-  #       env:
-  #         KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-  #         KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-  #         KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-  #       run: ./gradlew assembleRelease --no-daemon --stacktrace
-  #
-  #     - name: Upload Release APK
-  #       uses: actions/upload-artifact@v4
-  #       with:
-  #         name: pho-thu-taw-release-apk
-  #         path: app/build/outputs/apk/release/*.apk
-  #         retention-days: 30
+          name: pho-thu-taw-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          retention-days: 90
