@@ -344,7 +344,7 @@ fun MarqueeBar(text: String? = null) {
                 val w = layout.size.width.toFloat()
                 if (w > 0f) trackWidthPx = w
             },
-            modifier = Modifier.offset(x = (viewportWidthPx - offsetPx) / density.density.dp).wrapContentWidth(unbounded = true)
+            modifier = Modifier.offset(x = ((viewportWidthPx - offsetPx) / density.density).dp).wrapContentWidth(unbounded = true)
         )
     }
 }
