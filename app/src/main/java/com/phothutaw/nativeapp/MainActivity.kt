@@ -136,8 +136,8 @@ fun App() {
             detailMatch = m
             screen = Screen.Detail
         })
-        Screen.History -> HistoryScreen(onBack = { screen = Screen.Home })
-        Screen.Wallet -> WalletScreen(onBack = { screen = Screen.Home })
+        Screen.History -> HistoryScreen(onBack = { screen = Screen.Home }, token = token ?: "")
+        Screen.Wallet -> WalletScreen(onBack = { screen = Screen.Home }, token = token ?: "")
         Screen.Results -> ResultsScreen(onBack = { screen = Screen.Home })
         Screen.Rules -> RulesScreen(onBack = { screen = Screen.Home })
         Screen.Detail -> {
@@ -148,10 +148,13 @@ fun App() {
                 screen = Screen.Home
             }
         }
+        Screen.Odds -> OddsScreen(onBack = { screen = Screen.Home })
+        Screen.ChangePw -> ChangePwScreen(token = token ?: "", onBack = { screen = Screen.Home })
+        Screen.Lang -> LangScreen(onBack = { screen = Screen.Home })
     }
 }
 
-enum class Screen { Login, Home, History, Wallet, Results, Rules, Detail }
+enum class Screen { Login, Home, History, Wallet, Results, Rules, Detail, Odds, ChangePw, Lang }
 
 val TOP_LEAGUES = listOf(
     "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1",
@@ -167,15 +170,15 @@ val TOP_LEAGUES = listOf(
 fun MenuTile(icon: String, title: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
         modifier = modifier
-            .background(Color.White.copy(alpha = 0.88f), RoundedCornerShape(22.dp))
-            .border(1.5.dp, Color(0xFFFEE4E2), RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.88f), RoundedCornerShape(16.dp))
+            .border(1.5.dp, Color(0xFFFEE4E2), RoundedCornerShape(16.dp))
             .clickable { onClick() }
             .padding(horizontal = 10.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(icon, fontSize = 28.sp)
+        Text(icon, fontSize = 24.sp)
         Spacer(Modifier.height(6.dp))
-        Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), textAlign = TextAlign.Center)
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.Black, color = Color(0xFF101828), textAlign = TextAlign.Center)
         if (sub.isNotEmpty()) {
             Text(sub, fontSize = 11.sp, color = Color(0xFF667085), textAlign = TextAlign.Center)
         }
@@ -241,6 +244,7 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
     var error by remember { mutableStateOf<String?>(null) }
     var balance by remember { mutableStateOf(0L) }
     var viewMode by remember { mutableStateOf<ViewMode>(ViewMode.Menu) }
+    var drawerOpen by remember { mutableStateOf(false) }
     var selectedTab by remember { mutableStateOf(0) } // 0 = Mix, 1 = Single
     var leagueFilter by remember { mutableStateOf("") }
     val selectedBets = remember { mutableStateListOf<SelectedBet>() }
@@ -333,7 +337,7 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
         modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Top
     ) {
-        TopBar(onMenu = onLogout)
+        TopBar(onMenu = { drawerOpen = true })
         MarqueeBar()
 
         // Balance card (web .card.balance)
@@ -545,6 +549,20 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
             Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
             }
+        }
+        if (drawerOpen) {
+            DrawerPanel(
+                username = try { TokenStore.get().getSavedUsername() ?: "" } catch (e: Exception) { "" },
+                onDismiss = { drawerOpen = false },
+                onRules = { drawerOpen = false; onNavigate(Screen.Rules) },
+                onChangePw = { drawerOpen = false; onNavigate(Screen.ChangePw) },
+                onHome = { drawerOpen = false; viewMode = ViewMode.Menu },
+                onOdds = { drawerOpen = false; onNavigate(Screen.Odds) },
+                onLang = { drawerOpen = false; onNavigate(Screen.Lang) },
+                onWallet = { drawerOpen = false; onNavigate(Screen.Wallet) },
+                onHistory = { drawerOpen = false; onNavigate(Screen.History) },
+                onLogout = { drawerOpen = false; onLogout() }
+            )
         }
     }
 }
@@ -966,7 +984,7 @@ fun MixCell(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     badge,
-                    color = Color(0xFFFDE68A),
+                    color = Color.White,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1
@@ -1155,7 +1173,7 @@ fun SingleCell(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     badge,
-                    color = Color(0xFFFDE68A),
+                    color = Color.White,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1
@@ -1182,10 +1200,10 @@ fun BetSlipBar(
     onConfirmYes: () -> Unit,
     onConfirmNo: () -> Unit
 ) {
-    val slipLabel = if (selectedTab == 0) "မောင်း: $selectedCount" else "ဘော်ဒီ/ဂိုးပေါင်း"
+    val slipLabel = if (selectedTab == 0) "မောင်း: $selectedCount/2" else "ဘော်ဒီ/ဂိုးပေါင်း"
     val slipSummaryText = if (selectedTab == 0) {
         if (selectedCount == 0) "ပွဲများကို ရွေးပါ (အနည်းဆုံး ၂ ပွဲ)"
-        else if (selectedCount < 2) "အကောက် 15% (အနည်းဆုံး ၂ ချက်လိုအပ်သည်)"
+        else if (selectedCount < 2) "အကောက် 15% • အနည်းဆုံး ၂ ပွဲ လိုပါသည်"
         else "အကောက် 15%"
     } else {
         "တစ်ချက်သာလောင်းနိုင်သည်"
@@ -1484,46 +1502,288 @@ fun sideLabel(side: BetSide): String {
     }
 }
 
+
+@Composable
+fun DrawerPanel(
+    username: String,
+    onDismiss: () -> Unit,
+    onRules: () -> Unit,
+    onChangePw: () -> Unit,
+    onHome: () -> Unit,
+    onOdds: () -> Unit,
+    onLang: () -> Unit,
+    onWallet: () -> Unit,
+    onHistory: () -> Unit,
+    onLogout: () -> Unit
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier.fillMaxSize().background(Color(0xFF101828).copy(alpha = 0.45f)).clickable { onDismiss() }
+        )
+        Column(
+            modifier = Modifier
+                .width(300.dp)
+                .fillMaxHeight()
+                .background(Color.White)
+                .padding(horizontal = 10.dp, vertical = 10.dp)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFE11D2E), Color(0xFFB80F22))), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.pho_logo),
+                    contentDescription = "Pho Thu Taw",
+                    modifier = Modifier.size(52.dp).clip(CircleShape)
+                )
+                Column {
+                    Text(username.ifEmpty { "user1" }, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Username: " + username.ifEmpty { "user1" }, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            DrawerItem("📜", "စည်းကမ်းသတ်မှတ်ချက်များ", onRules)
+            DrawerItem("🔒", "စကားဝှက် ပြောင်းရန်", onChangePw)
+            DrawerItem("⚽", "ပင်မမီနူး", onHome)
+            DrawerItem("🧮", "ကြေးကြည့်နည်း", onOdds)
+            DrawerItemFlag(onLang)
+            DrawerItem("💰", "ငွေစာရင်း", onWallet)
+            DrawerItem("🧾", "လောင်းထားသောပွဲစဉ်များ", onHistory)
+            Spacer(Modifier.weight(1f))
+            DrawerItem("↪", "ထွက်ရန်", onLogout, danger = true)
+            Text("Version (Demo)", fontSize = 12.sp, color = Color(0xFF667085), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp))
+        }
+    }
+}
+
+@Composable
+fun DrawerItem(icon: String, label: String, onClick: () -> Unit, danger: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).background(Color(0xFFFFFBFB), RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFFEE4E2), RoundedCornerShape(14.dp)).clickable { onClick() }.padding(horizontal = 13.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(icon, fontSize = 18.sp)
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (danger) Color(0xFFB42318) else Color(0xFF1D2939), modifier = Modifier.weight(1f))
+        if (!danger) Text("›", fontSize = 16.sp, color = Color(0xFF98A2B3))
+    }
+}
+
+@Composable
+fun DrawerItemFlag(onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp).background(Color(0xFFFFFBFB), RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFFEE4E2), RoundedCornerShape(14.dp)).clickable { onClick() }.padding(horizontal = 13.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("🌐", fontSize = 18.sp)
+        Text("ဘာသာစကားရွေးရန်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D2939), modifier = Modifier.weight(1f))
+        Text("🇲🇲 🇬🇧", fontSize = 14.sp)
+        Text("›", fontSize = 16.sp, color = Color(0xFF98A2B3))
+    }
+}
+
+@Composable
+fun OddsScreen(onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("ကြေးကြည့်နည်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            TextButton(onClick = onBack) { Text("← နောက်သို့") }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(Color.White, RoundedCornerShape(20.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(20.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("အပြည့်မောင်း တွက်နည်း", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFD92D20), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("ဥပမာ-(၅)သင်းမောင်း  အပြည့်နိုင်င်  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = Color(0xFF101828))
+            Text("ဆတိုးမောင်းဖြစ်လို့အပြည့်နိုင်လျှင်(၂)နဲ့မြှောက်ပြီး အကောက်သာ နုတ်", fontSize = 15.sp, color = Color(0xFF101828))
+            Text("5000 x2x2x2x2x2 =160000", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("160000 - (15%) =136000", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Box(modifier = Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF111827)))
+            Text("ပြားစွန်းနိုင်ရှုံး တွက်နည်း", fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFFD92D20), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text("ဥပမာ-(၅)သင်းမောင်း၊ ၃ သင်း အပြည့်နိုင် + ၁ သင်း ၈၀ နိုင် + ၁ သင်း ၃၀ ရှုံး  (ထိုးငွေ ၅၀၀၀)", fontSize = 15.sp, color = Color(0xFF101828))
+            Text("5000 x2x2x2 + 80% - 30% = 50400", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            Text("50400 - (15%) = 42840", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+        }
+    }
+}
+
+@Composable
+fun ChangePwScreen(token: String, onBack: () -> Unit) {
+    var oldPw by remember { mutableStateOf("") }
+    var newPw by remember { mutableStateOf("") }
+    var confirmPw by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf<String?>(null) }
+    var isOk by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("စကားဝှက် ပြောင်းရန်", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            TextButton(onClick = onBack) { Text("← နောက်သို့") }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            Text("🔒", fontSize = 34.sp)
+            Text("စကားဝှက်အဟောင်းကို ထည့်ပါ၊ ပြီးနောက် စကားဝှက်အသစ်ကို နှစ်ကြိမ် ထည့်ပါ။", fontSize = 13.sp, color = Color(0xFF667085), textAlign = TextAlign.Center)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("စကားဝှက်အဟောင်း", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        OutlinedTextField(value = oldPw, onValueChange = { oldPw = it }, placeholder = { Text("စကားဝှက်အဟောင်း ထည့်ပါ") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        Text("စကားဝှက်အသစ်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        OutlinedTextField(value = newPw, onValueChange = { newPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထည့်ပါ") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        Text("စကားဝှက်အသစ် (ထပ်မံ)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        OutlinedTextField(value = confirmPw, onValueChange = { confirmPw = it }, placeholder = { Text("စကားဝှက်အသစ် ထပ်မံ ထည့်ပါ") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (msg != null) {
+            Spacer(Modifier.height(10.dp))
+            Box(modifier = Modifier.fillMaxWidth().background(if (isOk) Color(0xFFECFDF3) else Color(0xFFFEF3F2), RoundedCornerShape(14.dp)).border(1.dp, if (isOk) Color(0xFFABEFC6) else Color(0xFFFECDCA), RoundedCornerShape(14.dp)).padding(12.dp)) {
+                Text(msg!!, fontSize = 13.sp, color = if (isOk) Color(0xFF027A48) else Color(0xFFB42318))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFFF04438), Color(0xFFD92D20))), RoundedCornerShape(18.dp)).clickable {
+                when {
+                    oldPw.isEmpty() -> { isOk = false; msg = "စကားဝှက်အဟောင်း မှားနေပါသည်" }
+                    newPw.length < 8 -> { isOk = false; msg = "စကားဝှက်အသစ်သည် အနည်းဆုံး ၈ လုံး ရှိရမည်" }
+                    newPw != confirmPw -> { isOk = false; msg = "စကားဝှက်နှစ်ခု မတူပါ" }
+                    else -> {
+                        try { TokenStore.init(context); TokenStore.get().saveCredentials("", "") } catch (e: Exception) { }
+                        isOk = false
+                        msg = "စကားဝှက် ပြောင်းပြီးပါပြီ (Server sync မပြုလုပ်သေးပါ — စမ်းသတ်ဗားရှင်း)"
+                        oldPw = ""; newPw = ""; confirmPw = ""
+                    }
+                }
+            }.padding(vertical = 14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("ပြောင်းမည်", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
+
+@Composable
+fun LangScreen(onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 12.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("ဘာသာစကားရွေးရန်", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+            TextButton(onClick = onBack) { Text("← နောက်သို့") }
+        }
+        Text("အသင်းနာမည် ဘာသာစကား", fontSize = 13.sp, color = Color(0xFF667085), modifier = Modifier.padding(horizontal = 2.dp, vertical = 8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("🇲🇲", fontSize = 22.sp)
+            Text("မြန်မာ အသင်းနာမည်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D2939), modifier = Modifier.weight(1f))
+            Text("✓", fontSize = 16.sp, color = Color(0xFFE11D2E))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(14.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text("🇬🇧", fontSize = 22.sp)
+            Text("English အသင်းနာမည်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1D2939), modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("မှတ်ချက်: UI ဘာသာစကားသည် မြန်မာလိုသာ ဖော်ပြသည် (Web အတိုင်း)။ အသင်းနာမည်ကိုသာ ပြောင်းနိုင်သည်။", fontSize = 12.sp, color = Color(0xFF667085))
+    }
+}
+
 // ==================== History Screen ====================
 
 @Composable
-fun HistoryScreen(onBack: () -> Unit) {
-    var filter by remember { mutableStateOf(HistoryFilter.All) }
+fun HistoryScreen(onBack: () -> Unit, token: String = "") {
+    var bets by remember { mutableStateOf<List<Bet>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var dateFilter by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(token) {
+        isLoading = true
+        scope.launch {
+            var loaded: List<Bet> = emptyList()
+            if (token.isNotBlank()) {
+                try {
+                    val me: MeResponse = withContext(Dispatchers.IO) {
+                        PhoThuTawApiProvider.getApi().me("Bearer $token")
+                    }
+                    if (me.ok && me.bets != null) loaded = me.bets!!
+                } catch (e: Exception) {
+                }
+            }
+            bets = if (loaded.isNotEmpty()) loaded.sortedByDescending { it.timestamp } else mockHistory.sortedByDescending { it.timestamp }
+            isLoading = false
+        }
+    }
+
+    val dateOptions = remember(bets) {
+        bets.map { betDateKey(it.timestamp) }.filter { it.isNotEmpty() }.distinct().sortedDescending()
+    }
+    val filtered = if (dateFilter.isEmpty()) bets else bets.filter { betDateKey(it.timestamp) == dateFilter }
+    val grouped = filtered.groupBy { betDateKey(it.timestamp).ifEmpty { "ရက်စွဲမသိ" } }.entries.sortedByDescending { it.key }
+    val todayKey = daysAgoKey(0)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("History", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("လောင်းထားသောပွဲစဉ်များ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
             TextButton(onClick = onBack) { Text("Back") }
         }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            HistoryFilter.values().forEach { f ->
-                FilterChip(
-                    selected = filter == f,
-                    onClick = { filter = f },
-                    label = { Text(f.name) }
-                )
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier.background(if (dateFilter.isEmpty()) Color(0xFF101828) else Color.White, RoundedCornerShape(999.dp)).border(1.dp, Color(0xFFE4E7EC), RoundedCornerShape(999.dp)).clickable { dateFilter = "" }.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text("အားလုံး", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (dateFilter.isEmpty()) Color(0xFFFDB022) else Color(0xFFE11D2E), maxLines = 1)
+                }
+                dateOptions.forEach { opt ->
+                    Box(
+                        modifier = Modifier.background(if (dateFilter == opt) Color(0xFF101828) else Color.White, RoundedCornerShape(999.dp)).border(1.dp, Color(0xFFE4E7EC), RoundedCornerShape(999.dp)).clickable { dateFilter = opt }.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text(opt, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (dateFilter == opt) Color(0xFFFDB022) else Color(0xFFE11D2E), maxLines = 1)
+                    }
+                }
             }
         }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(mockHistory) { bet ->
-                if (filter == HistoryFilter.All || filter == HistoryFilter.Pending && bet.status == BetStatus.PENDING ||
-                    filter == HistoryFilter.Won && bet.status == BetStatus.WON ||
-                    filter == HistoryFilter.Lost && bet.status == BetStatus.LOST) {
-                    BetHistoryItem(bet = bet)
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        } else if (filtered.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("လောင်းထားသောပွဲစဉ်များ မရှိသေးပါ", color = Color(0xFF667085), fontSize = 14.sp)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                grouped.forEach { (dateKey, group) ->
+                    item {
+                        val headLabel = if (dateKey == todayKey) "ဒီနေ့ (" + dateKey + ") • " + group.size + " ပွဲ" else dateKey + " • " + group.size + " ပွဲ"
+                        Box(
+                            modifier = Modifier.fillMaxWidth().background(Color(0xFF101828), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
+                        ) {
+                            Text(headLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Column(modifier = Modifier.fillMaxWidth().background(Color.White).border(1.dp, Color(0xFFEAECF0)).padding(vertical = 4.dp)) {
+                            group.forEach { bet ->
+                                BetHistoryItem(bet = bet)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1534,81 +1794,125 @@ enum class HistoryFilter { All, Pending, Won, Lost }
 
 @Composable
 fun BetHistoryItem(bet: Bet) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("${bet.league} - ${bet.home} vs ${bet.away}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(formatDate(bet.timestamp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("${bet.side.name} @ ${bet.price}", fontSize = 13.sp)
-                Text(
-                    when (bet.status) {
-                        BetStatus.WON -> "WON +${formatNumber(bet.payout ?: 0)}"
-                        BetStatus.LOST -> "LOST"
-                        else -> "PENDING"
-                    },
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = when (bet.status) {
-                        BetStatus.WON -> Color.Green
-                        BetStatus.LOST -> Color.Red
-                        else -> MaterialTheme.colorScheme.primary
-                    }
-                )
-            }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(bet.league, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF667085), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(formatDate(bet.timestamp), fontSize = 12.sp, color = Color(0xFF667085))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(bet.home + " vs " + bet.away, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+        Spacer(Modifier.height(4.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(sideLabel(bet.side) + " @ " + bet.price + " • " + formatNumber(bet.stake) + " Ks", fontSize = 13.sp, color = Color(0xFF374151))
+            Text(
+                when (bet.status) {
+                    BetStatus.WON -> "နိုင်ငွေ +" + formatNumber(bet.payout ?: 0) + " Ks"
+                    BetStatus.LOST -> "ရှုံးသည် • " + formatNumber(bet.stake) + " Ks"
+                    BetStatus.VOID -> "ပွဲပျက် • ပြန်ရငွေ " + formatNumber(bet.stake) + " Ks"
+                    else -> "စောင့်ဆိုင်းနေဆဲ"
+                },
+                fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                color = when (bet.status) {
+                    BetStatus.WON -> Color(0xFF027A48)
+                    BetStatus.LOST -> Color(0xFFB42318)
+                    BetStatus.VOID -> Color(0xFF667085)
+                    else -> Color(0xFFB54708)
+                }
+            )
         }
     }
+}
+
+fun betDateKey(timestamp: Long): String {
+    val cal = java.util.Calendar.getInstance()
+    cal.timeInMillis = timestamp
+    val y = cal.get(java.util.Calendar.YEAR)
+    val mo = cal.get(java.util.Calendar.MONTH) + 1
+    val d = cal.get(java.util.Calendar.DAY_OF_MONTH)
+    return y.toString() + "-" + mo.toString().padStart(2, '0') + "-" + d.toString().padStart(2, '0')
 }
 
 // ==================== Wallet Screen ====================
 
 @Composable
-fun WalletScreen(onBack: () -> Unit) {
-    var filter by remember { mutableStateOf(WalletFilter.All) }
+fun WalletScreen(onBack: () -> Unit, token: String = "") {
+    var entries by remember { mutableStateOf<List<com.phothutaw.nativeapp.data.model.WalletEntry>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var dateFilter by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(token) {
+        isLoading = true
+        scope.launch {
+            var loaded: List<com.phothutaw.nativeapp.data.model.WalletEntry> = emptyList()
+            if (token.isNotBlank()) {
+                try {
+                    val me: MeResponse = withContext(Dispatchers.IO) {
+                        PhoThuTawApiProvider.getApi().me("Bearer $token")
+                    }
+                    if (me.ok && me.wallet != null) loaded = me.wallet!!
+                } catch (e: Exception) {
+                }
+            }
+            entries = if (loaded.isNotEmpty()) loaded else mockWallet
+            isLoading = false
+        }
+    }
+
+    fun walletDateKey(d: String): String {
+        // entry.date may be "YYYY-MM-DD ..." or locale string; take first YYYY-MM-DD if present.
+        if (d.length >= 10 && d[4] == '-' && d[7] == '-') return d.substring(0, 10)
+        return d.split(" ").firstOrNull() ?: ""
+    }
+    val dateOptions = remember(entries) {
+        entries.map { walletDateKey(it.date) }.filter { it.isNotEmpty() }.distinct().sortedDescending()
+    }
+    val filtered = if (dateFilter.isEmpty()) entries else entries.filter { walletDateKey(it.date) == dateFilter }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Wallet", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("ငွေစာရင်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
             TextButton(onClick = onBack) { Text("Back") }
         }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            WalletFilter.values().forEach { f ->
-                FilterChip(
-                    selected = filter == f,
-                    onClick = { filter = f },
-                    label = { Text(f.name) }
-                )
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(
+                    modifier = Modifier.background(if (dateFilter.isEmpty()) Color(0xFF101828) else Color.White, RoundedCornerShape(999.dp)).border(1.dp, Color(0xFFE4E7EC), RoundedCornerShape(999.dp)).clickable { dateFilter = "" }.padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text("အားလုံး", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (dateFilter.isEmpty()) Color(0xFFFDB022) else Color(0xFFE11D2E), maxLines = 1)
+                }
+                dateOptions.forEach { opt ->
+                    Box(
+                        modifier = Modifier.background(if (dateFilter == opt) Color(0xFF101828) else Color.White, RoundedCornerShape(999.dp)).border(1.dp, Color(0xFFE4E7EC), RoundedCornerShape(999.dp)).clickable { dateFilter = opt }.padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text(opt, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (dateFilter == opt) Color(0xFFFDB022) else Color(0xFFE11D2E), maxLines = 1)
+                    }
+                }
             }
         }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(mockWallet) { entry ->
-                if (filter == WalletFilter.All || filter == WalletFilter.Credit && entry.amount > 0 ||
-                    filter == WalletFilter.Debit && entry.amount < 0) {
+        if (isLoading) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.CircularProgressIndicator()
+            }
+        } else if (filtered.isEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Text("မှတ်တမ်းမရှိသေးပါ", color = Color(0xFF667085), fontSize = 14.sp)
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(filtered) { entry ->
                     WalletItem(entry = entry)
                 }
             }
@@ -1620,32 +1924,15 @@ enum class WalletFilter { All, Credit, Debit }
 
 @Composable
 fun WalletItem(entry: com.phothutaw.nativeapp.data.model.WalletEntry) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+    Column(
+        modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(12.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("${entry.type} - ${entry.note}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    if (entry.amount > 0) "+${formatNumber(entry.amount)}" else formatNumber(entry.amount).toString(),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (entry.amount > 0) Color.Green else Color.Red
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("By: ${entry.by}", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(entry.date, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        Text(
+            (if (entry.amount > 0) "+" else "") + formatNumber(entry.amount) + " Ks • " + entry.note,
+            fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828)
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(entry.date, fontSize = 12.sp, color = Color(0xFF667085))
     }
 }
 
@@ -1666,15 +1953,19 @@ fun ResultsScreen(onBack: () -> Unit) {
                 val response = withContext(Dispatchers.IO) {
                     PhoThuTawApiProvider.getApi().getMatches()
                 }
-                val rawMatches = response.all?.matches ?: emptyList()
-                val allMatches = rawMatches.map { it.toMatch() }.filter { it.finished }
-                matches = allMatches.sortedByDescending { it.startTime }
+                val rawAll = response.all?.matches ?: emptyList()
+                val rawLive = response.livedata?.matches ?: emptyList()
+                val byId = LinkedHashMap<Long, com.phothutaw.nativeapp.data.model.RawMatch>()
+                rawAll.forEach { byId[it.id] = it }
+                rawLive.forEach { byId[it.id] = it }
+                val allMatches = byId.values.map { it.toMatch() }.filter { it.finished }
+                matches = pruneFinished3Days(allMatches).sortedByDescending { it.startTime }
             } catch (e: Exception) {
                 error = "Network error: " + e.message
                 try {
                     val jsonText = context.assets.open("demo_matches.json").bufferedReader().use { it.readText() }
                     val demoResponse = Json.decodeFromString<Api555Response>(jsonText)
-                    matches = (demoResponse.all?.matches ?: emptyList()).map { it.toMatch() }.filter { it.finished }
+                    matches = pruneFinished3Days((demoResponse.all?.matches ?: emptyList()).map { it.toMatch() }.filter { it.finished })
                         .sortedByDescending { it.startTime }
                 } catch (e2: Exception) {
                     error = "Failed to load data"
@@ -1685,31 +1976,87 @@ fun ResultsScreen(onBack: () -> Unit) {
         }
     }
 
+    var dateFilter by remember { mutableStateOf("") }
+    val dateOptions = remember(matches) {
+        matches.map { matchDateKey(it) }.filter { it.isNotEmpty() }.distinct().sortedDescending()
+    }
+    val filteredRes = if (dateFilter.isEmpty()) matches else matches.filter { matchDateKey(it) == dateFilter }
+    val groupedRes = filteredRes.groupBy { matchDateKey(it).ifEmpty { "ရက်စွဲမသိ" } }
+        .entries.sortedByDescending { it.key }
+    val todayKey = daysAgoKey(0)
+
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("ပွဲစဉ်ဟောင်းများ / ရလဒ်များ", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("ပွဲပြီးရလဒ်များ", fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = onBack) { Text("Back") }
+        }
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+        ) {
+            Text("နေ့ရက်", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828))
+            Spacer(Modifier.height(6.dp))
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val allLabel = "အားလုံး (၃ ရက်)"
+                Box(
+                    modifier = Modifier
+                        .background(if (dateFilter.isEmpty()) Color(0xFF101828) else Color.White, RoundedCornerShape(999.dp))
+                        .border(1.dp, Color(0xFFE4E7EC), RoundedCornerShape(999.dp))
+                        .clickable { dateFilter = "" }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(allLabel, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (dateFilter.isEmpty()) Color(0xFFFDB022) else Color(0xFFE11D2E), maxLines = 1)
+                }
+                dateOptions.forEach { opt ->
+                    Box(
+                        modifier = Modifier
+                            .background(if (dateFilter == opt) Color(0xFF101828) else Color.White, RoundedCornerShape(999.dp))
+                            .border(1.dp, Color(0xFFE4E7EC), RoundedCornerShape(999.dp))
+                            .clickable { dateFilter = opt }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text(opt, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (dateFilter == opt) Color(0xFFFDB022) else Color(0xFFE11D2E), maxLines = 1)
+                    }
+                }
+            }
         }
 
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 androidx.compose.material3.CircularProgressIndicator()
             }
-        } else if (matches.isEmpty()) {
+        } else if (filteredRes.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("ပွဲပြီးစဉ်များ မရှိသေးပါ", color = Color(0xFF667085), fontSize = 14.sp)
+                Text("ပွဲပြီးရလဒ်များ မရှိသေးပါ", color = Color(0xFF667085), fontSize = 14.sp)
             }
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(matches) { match ->
-                    ResultCard(match = match)
+                groupedRes.forEach { (dateKey, group) ->
+                    item {
+                        val headLabel = if (dateKey == todayKey) "ဒီနေ့ (" + dateKey + ") • " + group.size + " ပွဲ" else dateKey + " • " + group.size + " ပွဲ"
+                        Box(
+                            modifier = Modifier.fillMaxWidth().background(Color(0xFF101828), RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)).padding(horizontal = 10.dp, vertical = 10.dp)
+                        ) {
+                            Text(headLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
+                        }
+                        Column(modifier = Modifier.fillMaxWidth().background(Color.White).border(1.dp, Color(0xFFEAECF0)).padding(vertical = 8.dp)) {
+                            group.forEach { match ->
+                                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                                    Text(
+                                        match.home + " " + (match.homeScore ?: 0) + "-" + (match.awayScore ?: 0) + " " + match.away,
+                                        fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF101828)
+                                    )
+                                    Text(match.league + " • " + formatMatchTime(match), fontSize = 12.sp, color = Color(0xFF667085))
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -1783,40 +2130,53 @@ fun ResultCard(match: Match) {
 // ==================== Rules Screen ====================
 
 @Composable
+@Composable
 fun RulesScreen(onBack: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("စည်းကမ်းသတ်မှတ်ချက်များ", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text("စည်းကမ်းသတ်မှတ်ချက်များ", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
             TextButton(onClick = onBack) { Text("Back") }
         }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 4.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Text("စည်းကမ်းသတ်မှတ်ချက်များ", fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    "၁။ ပွဲစဉ်များ အကြောင်းအရာများကို API (555) မှ ရယူထားသည်။\n\n" +
-                    "၂။ မောင်း (Mix) လောင်းခြင်းတွင် အနည်းဆုံး ၂ ချက်ထက်မနည်းစ ရပါမည်။ ကော်မရှင်း ၁၅% ဂရုစုထားသည်။\n\n" +
-                    "၃။ ဘော်ဒီ/ဂိုးပေါင်း (Single) လောင်းခြင်းတွင် တစ်ချက်သာလောင်းနိုင်သည်။ ပွဲကြီး ၅%၊ ပွဲသေး ၃% ကော်မရှင်း ဂရုစုထားသည်။\n\n" +
-                    "၄။ အရင်လက်ခံပေးငွေကျသင့်လျက်ရှိ ငွေထဲမှာသာ လောင်းနိုင်ပါသည်။ ငွေမလွန်ပါ\n\n" +
-                    "၅။ ပွဲပြီးစဉ်များတွင် ရလဒ်များကိုမှန်ကန်စွာ ရရှိထားသည်။ ရလဒ်မူချက်များကို အမြဲတမ်း စစ်ဆေးရန် အခက်အခဲပါ။\n\n" +
-                    "၆။ အလုပ်အကိုင်များကို လိုက်လည်လည်းကောင်း၊ ငွေလွှဲချက်များကို မှန်ကန်စွာ ဆက်လက်လုပ်ဆောင်ရန် အခက်အခဲပါ။\n\n" +
-                    "၇။ ဖိုးသူတော် ဆော့ဝဲတွင် ပိုကောင်းတဲ့ ပရိုမိုးရှင်းအစီအစဉ်တွေ နှင့် ဘောနပ်အစီအစဉ်များကိုမကြာခင်ထုတ်လုပ်ပြန်လည်ပေးသွားသွားပါမယ်။",
-                    fontSize = 13.sp,
-                    color = Color(0xFF374151),
-                    lineHeight = 22.sp
-                )
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(20.dp)).border(1.dp, Color(0xFFEAECF0), RoundedCornerShape(20.dp)).padding(14.dp)
+                ) {
+                    Text("စည်းကမ်းသတ်မှတ်ချက်များ", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+                    Spacer(Modifier.height(8.dp))
+                    RuleItem("Rule No (1)", "ဘော်ဒီ/ဂိုးပေါင်းများကို အနည်းဆုံး (1000) ကျပ်မှ အများဆုံး (500000) ကျပ်အထိ ကစားနိုင်ပါသည်။")
+                    RuleItem("Rule No (2)", "မောင်းကို အနည်းဆုံး (၂) ပွဲမှ (၁၁/၁၂) ပွဲအထိ ကစားနိုင်ပြီး၊ ရွေးချယ်ထားသောပွဲစဉ်များအတွင်းမှ ပွဲပျက်ခဲ့လျှင် ကျန်ပွဲစဉ်များအတိုင်း အပြောင်းအလဲမရှိ အလျော်အစားဆက်လက် လုပ်ဆောင်ပါမည်။")
+                    RuleItem("Rule No (3)", "ရွေးထားသော မောင်းများမှ ပွဲစဉ်အကုန် မကန်ဖြစ်ပါက ကစားငွေအား ပြန်လည်ရရှိပါမည်။")
+                    RuleItem("Rule No (4)", "သတ်မှတ်ရက်အတွင်း နောက်တစ်နေ့ 10:30 am အတွင်း result(ပွဲစဉ်မပြီးသော) မထွက်သော ပွဲစဉ်များအား အလျော်အစား ပြုလုပ်ပေးမည်မဟုတ်ပါ။")
+                    RuleItem("Rule No (5)", "ဘော်ဒီ / ဂိုးပေါင်း ကစားရာတွင် ပွဲကြီး ပွဲသေး ပေါ်မူတည်ပြီး အကောက်မတူပါ။\nပွဲကြီး 5% ပွဲသေး 3% ကောက်ပါသည်။\nပွဲကြီးကို အနက်ရောင်အကွက်ဖြင့် ပြ၍ ပွဲသေးကို မီးခိုးရောင်အကွက်ဖြင့် ပိုင်းခြားထားပါသည်။")
+                    RuleItem("Rule No (6)", "ဂိုးရလဒ်များကို မြန်မာကြေးထွက်ရှိသော Betting Company များဖြင့် အလျော်အစား ပြုလုပ်ပြီး အဆိုပါ Company များမှ 10:30 am ထိမထွက်ရှိပါက Flash Score / Live Score အားကြည့်ရှုပြီး မတွေ့ရှိပါက သက်ဆိုင်ရာ အဖွဲ့ချုပ်၏ ရလဒ်ကို အတည်ပြုပါမည်။")
+                    RuleItem("Rule No (7)", "ဂိုးရလဒ်များထည့်သွင်းရာတွင် အချို့ပွဲစဉ်များသည် ညပိုင်းတွင် ရလဒ်တစ်မျိုး ထွက်ပေါ်ပြီး မနက်ပိုင်းတွင် ရလဒ်တစ်မျိုးဖြင့် ပြင်ဆင်ပြောင်းလဲထွက်ပေါ်ခြင်းများ ရှိပါက နေ့ခင်း (12:00 pm) အထိသာ အကြောင်းကြားခြင်းများအား လက်ခံပြင်ဆင်ပြောင်းလဲပေးပါမည်။")
+                    RuleItem("Rule No (8)", "အချိန်စောကန်သွားသော ပွဲစဉ်များ ရှိခဲ့လျှင် အခြား Betting Company များနည်းတူမဟုတ်ပဲ Pho Thu Taw တွင်မူလအချိန်အတိုင်းဖွင့်ထားမိပါက အဆိုပါပွဲအား cancel match ပြုလုပ်ပါမည်။")
+                    RuleItem("Rule No (9)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။")
+                    RuleItem("Rule No (10)", "အငြင်းပွားဖွယ်ရာ ကိစ္စများပေါ်ပေါက်လာပါက အများနှင့် နိုင်မည်သုံးသပ်ရသည့်အတွက် Pho Thu Taw ၏ ဆုံးဖြတ်ချက်သာ အတည်မှတ်ယူပါမည်။")
+                    RuleItem("Rule No (11)", "နည်းပညာချို့ယွင်းရှိ၍ အခြားသော betting company များနှင့် စျေးနှုန်းပေါက်ကြေး (လွန်စွာ) ကွဲလွဲမှု ဖြစ်ပေါ်မိပါက ၎င်းစျေးဖြင့်ယူထားသော ဘော်ဒီစောင်များအား Cancel ပြုလုပ်ပြီး မောင်းအစောင့်များတွင် အဆိုပါပွဲအား Cancel ပြုလုပ်ပြီး ကျန်အသင်းများဖြင့် အလျော်အစားပြုလုပ်ပါမည်။")
+                    RuleItem("Rule No (12)", "ပွဲမှန်မဟုတ်သော ပွဲစဉ်များပါရှိပါက ၎င်းပွဲစဉ်အား အလျော်အစား မပြုလုပ်ဘဲ Cancel Match ပြုလုပ်ပြီး ကစားငွေပြန်အမ်းပေးပါမည်။")
+                    RuleItem("Rule No (13)", "မောင်းအကောက်% တွင် ပွဲပျက်အားထည့်တွက်ပါသည်။ ဥပမာ နှစ်မောင်းကစားထားပြီး တစ်ပွဲပျက်ပါက ဘော်ဒီအကောက်ဖြင့်မကောက်ဘဲ နှစ်မောင်းအဖြစ်သာ ကောက်ပါသည်။")
+                    RuleItem("Rule No (14)", "သာမန်ကစားခြင်းမဟုတ်ဘဲ ကြေးအဟာသိန်းကြား ထိုးကစားပါက အဆိုပါ user ၏ ကြေးထိုးအကြောင်းအား reject ပြုလုပ်ပါမည်။")
+                }
             }
         }
+    }
+}
+
+@Composable
+fun RuleItem(head: String, body: String) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(head, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+        Spacer(Modifier.height(2.dp))
+        Text(body, fontSize = 13.sp, color = Color(0xFF374151), lineHeight = 20.sp)
     }
 }
 
@@ -1990,6 +2350,42 @@ private fun formatNumber(n: Long): String {
 
 private fun formatDate(timestamp: Long): String {
     return SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.US).format(Date(timestamp))
+}
+
+fun matchDateKey(m: Match): String {
+    val st = m.startTime
+    if (st.length >= 10 && st[4] == '-' && st[7] == '-') return st.substring(0, 10)
+    val t = m.time
+    // "DD-MM-YYYY ..."
+    if (t.length >= 10 && t[2] == '-' && t[5] == '-') {
+        return t.substring(6, 10) + "-" + t.substring(3, 5) + "-" + t.substring(0, 2)
+    }
+    return ""
+}
+
+fun daysAgoKey(n: Int): String {
+    val cal = java.util.Calendar.getInstance()
+    cal.set(java.util.Calendar.HOUR_OF_DAY, 0)
+    cal.set(java.util.Calendar.MINUTE, 0)
+    cal.set(java.util.Calendar.SECOND, 0)
+    cal.set(java.util.Calendar.MILLISECOND, 0)
+    cal.add(java.util.Calendar.DAY_OF_YEAR, -n)
+    val y = cal.get(java.util.Calendar.YEAR)
+    val mo = cal.get(java.util.Calendar.MONTH) + 1
+    val d = cal.get(java.util.Calendar.DAY_OF_MONTH)
+    return y.toString() + "-" + mo.toString().padStart(2, '0') + "-" + d.toString().padStart(2, '0')
+}
+
+fun pruneFinished3Days(list: List<Match>): List<Match> {
+    val cutoff = daysAgoKey(2)
+    return list.filter { m ->
+        val finished = m.finished
+        if (!finished) true
+        else {
+            val dk = matchDateKey(m)
+            dk.isNotEmpty() && dk >= cutoff
+        }
+    }
 }
 
 // ==================== Mock Data ====================
