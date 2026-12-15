@@ -18,6 +18,10 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+        // arm64-v8a only (smaller APK; user's phone is arm64)
+        ndk {
+            abiFilters += "arm64-v8a"
+        }
     }
 
     signingConfigs {
@@ -67,15 +71,6 @@ android {
         }
     }
 
-    // Only arm64-v8a for release to reduce size (abi splits; property is `enable` in Groovy, setter in Kotlin DSL)
-    splits {
-        abi {
-            setEnable(true)
-            reset()
-            include("arm64-v8a")
-            isUniversalApk = false
-        }
-    }
 }
 
 dependencies {
