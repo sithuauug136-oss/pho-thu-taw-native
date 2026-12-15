@@ -459,6 +459,270 @@ fun BigSectionHead(title: String) {
     }
 }
 
+@Composable
+fun LoginScreen(onLoginSuccess: (String) -> Unit) {
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var rememberMe by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        try {
+            TokenStore.init(context)
+            val store = TokenStore.get()
+            username = store.getSavedUsername() ?: ""
+            password = store.getSavedPassword() ?: ""
+            rememberMe = store.getRememberMe()
+        } catch (e: Exception) {
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.pho_logo),
+                    contentDescription = "Pho Thu Taw logo",
+                    modifier = Modifier.size(76.dp).clip(CircleShape)
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Pho Thu Taw", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
+                Text("စိတ်ချရွှင်ပျော် ဖိုးသူတော်", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
+                Spacer(Modifier.height(24.dp))
+
+                OutlinedTextField(
+                    value = username,
+                    onValueChange = { username = it },
+                    label = { Text("User Name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
+                )
+                Spacer(Modifier.height(12.dp))
+
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    )
+                )
+                Spacer(Modifier.height(12.dp))
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
+                    Checkbox(checked = rememberMe, onCheckedChange = { rememberMe = it })
+                    Text("Remember me")
+                }
+                Spacer(Modifier.height(12.dp))
+
+                error?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                Button(
+                    onClick = {
+                        if (isLoading) return@Button
+                        if (username.isBlank() || password.isBlank()) {
+                            error = "Enter username and password"
+                            return@Button
+                        }
+                        isLoading = true
+                        error = null
+                        scope.launch {
+                            try {
+                                val response = PhoThuTawApiProvider.getApi().login(LoginRequest(username, password))
+                                if (response.ok && response.token != null) {
+                                    try { TokenStore.init(context) } catch (e: Exception) { }
+                                    val store = TokenStore.get()
+                                    store.saveToken(response.token!!)
+                                    if (rememberMe) store.saveCredentials(username, password)
+                                    onLoginSuccess(response.token!!)
+                                } else {
+                                    error = response.error ?: "Login failed"
+                                }
+                            } catch (e: Exception) {
+                                error = "Network error: " + e.message
+                            } finally {
+                                isLoading = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !isLoading
+                ) {
+                    Text(if (isLoading) "Logging in..." else "ဝင်မည်")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun MatchCard(
+    match: Match,
+    selectedTab: Int,
+    selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
+    onToggle: (BetSide, Double, Int) -> Unit,
+    isSelected: (BetSide) -> Boolean
+) {
+    fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
+    val upBadge: String = if (match.odds == 0.0) "= " + fmtPrice(match.price)
+        else (if (match.odds > 0) fmtGoals(match.odds) + " " else "") + fmtPrice(match.price)
+    val ouBadgeText: String = fmtGoals(match.goalTotal) + " " + fmtPrice(match.goalTotalPrice)
+    val isBig = match.big
+    val boxBg = if (isBig) Color(0xFF101828) else Color(0xFF9AA0A6)
+    val cellBg = if (isBig) Color(0xFF1D2939) else Color(0xFF7A828B)
+    val timeBg = if (isBig) Color(0xFF1D2939) else Color(0xFF4B5563)
+    val timeFg = if (isBig) Color(0xFFFDB022) else Color.White
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color(0xFFC7CCD1))
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("★", color = Color(0xFF12B76A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (isBig) {
+                Box(
+                    modifier = Modifier.background(Color(0xFFFDB022), RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 2.dp)
+                ) {
+                    Text("ပွဲကြီး", fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF7A2E0E))
+                }
+            }
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(boxBg, RoundedCornerShape(6.dp))
+        ) {
+            Text(
+                "ပွဲချိန် : " + formatMatchTime(match),
+                color = timeFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.fillMaxWidth().background(timeBg).padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                MCell(
+                    label = match.home,
+                    badge = if (match.homeUpper) upBadge else "",
+                    selected = isSelected(BetSide.HOME),
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onToggle(BetSide.HOME, match.odds, pickedPrice(match, BetSide.HOME)) }
+                )
+                MCell(
+                    label = match.away,
+                    badge = if (match.homeUpper) "" else upBadge,
+                    selected = isSelected(BetSide.AWAY),
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onToggle(BetSide.AWAY, -match.odds, pickedPrice(match, BetSide.AWAY)) }
+                )
+            }
+            Row(modifier = Modifier.fillMaxWidth()) {
+                MCell(
+                    label = "Over",
+                    badge = "",
+                    selected = isSelected(BetSide.OVER),
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onToggle(BetSide.OVER, match.goalTotal, match.goalTotalPrice) }
+                )
+                Box(
+                    modifier = Modifier.background(cellBg).padding(horizontal = 6.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(ouBadgeText, color = Color(0xFFFDE68A), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+                MCell(
+                    label = "Under",
+                    badge = "",
+                    selected = isSelected(BetSide.UNDER),
+                    cellBg = cellBg,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onToggle(BetSide.UNDER, match.goalTotal, pickedPriceOU(match)) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MCell(
+    label: String,
+    badge: String,
+    selected: Boolean,
+    cellBg: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .background(if (selected) Color(0xFFF79009) else cellBg)
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+            Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (badge.isNotEmpty()) {
+                Spacer(Modifier.width(6.dp))
+                Box(
+                    modifier = Modifier.background(Color(0xFF12B76A), RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp)
+                ) {
+                    Text(badge, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+fun fmtGoals(v: Double): String {
+    return if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
+}
+
+fun formatMatchTime(m: Match): String {
+    if (m.time.isNotBlank()) return m.time
+    return m.startTime.take(16).replace("T", " ")
+}
+
+fun pickedPrice(m: Match, side: BetSide): Int {
+    val canon = m.price
+    val givingIsHome = m.homeUpper
+    val pickedIsGiving = (side == BetSide.HOME && givingIsHome) || (side == BetSide.AWAY && !givingIsHome)
+    if (pickedIsGiving) return canon
+    if (canon == 0) return 0
+    return kotlin.math.round(-10000.0 / canon).toInt()
+}
+
+fun pickedPriceOU(m: Match): Int {
+    val canon = m.goalTotalPrice
+    if (canon == 0) return 0
+    return kotlin.math.round(-10000.0 / canon).toInt()
+}
+
 // ==================== Bet Slip Bar ====================
 
 @Composable
