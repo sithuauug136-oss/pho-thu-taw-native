@@ -7,6 +7,10 @@ plugins {
 android {
     namespace = "com.phothutaw.nativeapp"
     compileSdk = 35
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
 
     defaultConfig {
         applicationId = "com.phothutaw.nativeapp"
