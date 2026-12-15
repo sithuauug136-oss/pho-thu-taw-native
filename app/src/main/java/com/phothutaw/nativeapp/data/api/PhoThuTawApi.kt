@@ -1,6 +1,5 @@
 package com.phothutaw.nativeapp.data.api
 
-import com.phothutaw.nativeapp.BuildConfig
 import com.phothutaw.nativeapp.data.model.Api555Response
 import com.phothutaw.nativeapp.data.model.LoginRequest
 import com.phothutaw.nativeapp.data.model.LoginResponse
@@ -55,7 +54,7 @@ object PhoThuTawApiProvider {
             .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
-        if (BuildConfig.DEBUG) {
+        if (com.phothutaw.nativeapp.BuildConfig.DEBUG) {
             val logging = HttpLoggingInterceptor()
             logging.level = HttpLoggingInterceptor.Level.BASIC
             clientBuilder.addInterceptor(logging)
