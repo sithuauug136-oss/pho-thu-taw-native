@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -63,6 +64,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.geometry.Offset
 import com.phothutaw.nativeapp.data.api.PhoThuTawApiProvider
 import com.phothutaw.nativeapp.data.model.Api555Response
@@ -2129,7 +2131,6 @@ fun ResultCard(match: Match) {
 
 // ==================== Rules Screen ====================
 
-@Composable
 @Composable
 fun RulesScreen(onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
