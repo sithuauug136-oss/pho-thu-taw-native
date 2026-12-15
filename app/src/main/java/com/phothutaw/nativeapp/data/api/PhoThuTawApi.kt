@@ -6,6 +6,7 @@ import com.phothutaw.nativeapp.data.model.LoginResponse
 import com.phothutaw.nativeapp.data.model.MeResponse
 import com.phothutaw.nativeapp.data.model.PushRequest
 import com.phothutaw.nativeapp.data.model.PushResponse
+import com.phothutaw.nativeapp.data.model.RemoteConfig
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -24,6 +25,9 @@ interface PhoThuTawApi {
 
     @POST("api/auth/login")
     suspend fun login(@Body request: LoginRequest): LoginResponse
+
+    @GET("api/config")
+    suspend fun getConfig(): RemoteConfig
 
     @GET("api/me")
     suspend fun me(@Header("Authorization") authHeader: String): MeResponse
