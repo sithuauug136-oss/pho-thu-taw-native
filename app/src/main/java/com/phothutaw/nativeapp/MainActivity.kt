@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -159,7 +160,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text("Pho Thu Taw", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(24.dp))
+                Spacer(modifier = height(24.dp))
 
                 OutlinedTextField(
                     value = username,
@@ -169,7 +170,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text)
                 )
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
+                Spacer(modifier = height(12.dp))
 
                 OutlinedTextField(
                     value = password,
@@ -183,7 +184,7 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                         imeAction = ImeAction.Done
                     )
                 )
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
+                Spacer(modifier = height(12.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -192,11 +193,11 @@ fun LoginScreen(onLoginSuccess: (String) -> Unit) {
                     Checkbox(checked = rememberMe, onCheckedChange = { rememberMe = it })
                     Text("Remember me")
                 }
-                androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
+                Spacer(modifier = height(12.dp))
 
                 error?.let {
                     Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-                    androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
+                    Spacer(modifier = height(8.dp))
                 }
 
                 Button(
@@ -331,14 +332,14 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
 
         // Match list
         if (isLoading) {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
                 androidx.compose.material3.CircularProgressIndicator()
             }
         } else if (matches.isEmpty()) {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
@@ -387,7 +388,7 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
         }
 
         error?.let {
-            androidx.compose.foundation.layout.Box(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
@@ -424,7 +425,7 @@ fun MatchCard(
                 Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text(match.time, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
+            Spacer(modifier = height(8.dp))
 
             // Home vs Away
             Row(
@@ -447,7 +448,7 @@ fun MatchCard(
                     Text(match.away, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                 }
             }
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp))
+            Spacer(modifier = height(12.dp))
 
             // Selection buttons
             Row(
@@ -515,7 +516,7 @@ fun BetSlipBar(
     onHistoryClick: () -> Unit,
     onWalletClick: () -> Unit
 ) {
-    androidx.compose.foundation.layout.Box(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(110.dp)
@@ -533,7 +534,7 @@ fun BetSlipBar(
                 Text("$selectedCount selection(s)", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text("Potential: ${formatNumber(potentialPayout)}", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE11D2E))
             }
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
+            Spacer(modifier = height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -555,7 +556,7 @@ fun BetSlipBar(
                     )
                 ) { Text("Clear") }
             }
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(8.dp))
+            Spacer(modifier = height(8.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -631,7 +632,7 @@ fun BetHistoryItem(bet: Bet) {
                 Text("${bet.league} - ${bet.home} vs ${bet.away}", fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 Text(formatDate(bet.timestamp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp))
+            Spacer(modifier = height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -722,7 +723,7 @@ fun WalletItem(entry: com.phothutaw.nativeapp.data.model.WalletEntry) {
                     color = if (entry.amount > 0) Color.Green else Color.Red
                 )
             }
-            androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp))
+            Spacer(modifier = height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
