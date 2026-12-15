@@ -263,15 +263,15 @@ fun HomeScreen(token: String, onLogout: () -> Unit, onNavigate: (Screen) -> Unit
     var balance by remember { mutableStateOf(0L) }
     var viewMode by remember { mutableStateOf<ViewMode>(ViewMode.Menu) }
     var drawerOpen by remember { mutableStateOf(false) }
+    var selectedTab by remember { mutableStateOf(0) } // 0 = Mix, 1 = Single
+    var leagueFilter by remember { mutableStateOf("") }
+    val selectedBets = remember { mutableStateListOf<SelectedBet>() }
     // Android Back: close drawer first, then Matches -> Menu. Never exit app from inner views.
     BackHandler(enabled = drawerOpen) { drawerOpen = false }
     BackHandler(enabled = !drawerOpen && viewMode == ViewMode.Matches) {
         viewMode = ViewMode.Menu
         selectedBets.clear()
     }
-    var selectedTab by remember { mutableStateOf(0) } // 0 = Mix, 1 = Single
-    var leagueFilter by remember { mutableStateOf("") }
-    val selectedBets = remember { mutableStateListOf<SelectedBet>() }
     var stake by remember { mutableStateOf(0L) }
     var showConfirm by remember { mutableStateOf(false) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
