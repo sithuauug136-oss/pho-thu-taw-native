@@ -4,8 +4,9 @@ import android.content.Context
 import android.content.SharedPreferences
 
 // Simple SharedPreferences-backed store for test build.
-// (DataStore producer APIs differ across versions; SharedPreferences is
-//  stable everywhere and fine for token + remember-me persistence.)
+// get() auto-initializes from the application context on first use,
+// so it can never throw "not initialized" (which previously crashed
+// the Login screen's LaunchedEffect on cold start).
 class TokenStore private constructor(private val prefs: SharedPreferences) {
 
     fun saveToken(token: String) {
@@ -39,20 +40,25 @@ class TokenStore private constructor(private val prefs: SharedPreferences) {
         @Volatile
         private var INSTANCE: TokenStore? = null
 
+        @Volatile
+        private var appContext: Context? = null
+
         fun init(context: Context) {
-            if (INSTANCE == null) {
-                synchronized(this) {
-                    if (INSTANCE == null) {
-                        val prefs = context.applicationContext
-                            .getSharedPreferences("ptt_auth", Context.MODE_PRIVATE)
-                        INSTANCE = TokenStore(prefs)
-                    }
-                }
-            }
+            appContext = context.applicationContext
+            val prefs = context.applicationContext
+                .getSharedPreferences("ptt_auth", Context.MODE_PRIVATE)
+            INSTANCE = TokenStore(prefs)
         }
 
         fun get(): TokenStore {
-            return INSTANCE ?: throw IllegalStateException("TokenStore not initialized. Call TokenStore.init(context) first.")
+            INSTANCE?.let { return it }
+            val ctx = appContext
+                ?: throw IllegalStateException("TokenStore not initialized. Call TokenStore.init(context) first.")
+            val prefs = ctx.applicationContext
+                .getSharedPreferences("ptt_auth", Context.MODE_PRIVATE)
+            val created = TokenStore(prefs)
+            INSTANCE = created
+            return created
         }
     }
 }
