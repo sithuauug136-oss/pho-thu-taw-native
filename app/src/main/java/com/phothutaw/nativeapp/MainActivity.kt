@@ -219,25 +219,6 @@ suspend fun login(username: String, password: String): Boolean {
     }
 }
 
-data class LoginRequest(val username: String, val password: String)
-data class LoginResponse(val success: Boolean, val data: TokenData?)
-data class TokenData(val token: String)
-
-interface ApiService {
-    @retrofit2.http.POST("api/auth/login")
-    suspend fun login(@retrofit2.http.Body request: LoginRequest): retrofit2.Response<LoginResponse>
-}
-
-object TokenStore {
-    private const val TOKEN_KEY = "auth_token"
-    @Suppress("UNUSED_PARAMETER")
-    fun saveToken(token: String) {
-        // TODO: Use DataStore
-    }
-    fun getToken(): String? = null
-    fun clearToken() {}
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(isDarkTheme: Boolean) {
