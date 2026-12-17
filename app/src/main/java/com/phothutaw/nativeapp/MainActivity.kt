@@ -34,7 +34,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ElevatedButton
@@ -62,6 +64,9 @@ import androidx.compose.material3.icons.filled.Refresh
 import androidx.compose.material3.icons.filled.Settings
 import androidx.compose.material3.icons.filled.Visibility
 import androidx.compose.material3.icons.filled.VisibilityOff
+import androidx.compose.material3.icons.filled.WbSunny
+import androidx.compose.material3.icons.filled.DarkMode
+import androidx.compose.material3.icons.filled.Logout
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -117,6 +122,11 @@ import com.phothutaw.nativeapp.data.api.ApiConfig
 import com.phothutaw.nativeapp.data.api.PhoThuTawApi
 import com.phothutaw.nativeapp.data.api.PhoThuTawApiProvider
 import androidx.compose.material3.isSystemInDarkTheme
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.rememberInfiniteTransition
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -218,20 +228,19 @@ fun App() {
 
     // Auto-login
     LaunchedEffect(Unit) {
-        TokenStore.getToken(context).thenAccept { token ->
+        scope.launch {
+            val token = TokenStore.getToken(context)
             if (token != null) {
                 userToken.value = token
-                scope.launch {
-                    try {
-                        val matchList = loadMatches()
-                        matches.clear()
-                        matches.addAll(matchList)
-                        userCredit.value = fetchBalance(token)
-                        currentScreen.value = Screen.Matches
-                    } catch (e: Exception) {
-                        Log.e("PhoThuTaw", "Auto-login failed", e)
-                        TokenStore.clearToken(context)
-                    }
+                try {
+                    val matchList = loadMatches()
+                    matches.clear()
+                    matches.addAll(matchList)
+                    userCredit.value = fetchBalance(token)
+                    currentScreen.value = Screen.Matches
+                } catch (e: Exception) {
+                    Log.e("PhoThuTaw", "Auto-login failed", e)
+                    TokenStore.clearToken(context)
                 }
             }
         }
@@ -261,7 +270,7 @@ fun App() {
     Box(modifier = Modifier.fillMaxSize().background(bgColor)) {
         // Screen content
         when (currentScreen.value) {
-            Screen.Login -> LoginScreen(
+            is Screen.Login -> LoginScreen(
                 onLogin = { user, pass ->
                     isLoading.value = true
                     loginError.value = null
@@ -301,7 +310,7 @@ fun App() {
                 accentLight = accentLight,
                 mutedText = mutedText,
             )
-            Screen.Matches -> MatchesScreen(
+            is Screen.Matches -> MatchesScreen(
                 matches = matches,
                 userCredit = userCredit.value,
                 marqueeText = marqueeText.value,
@@ -339,7 +348,7 @@ fun App() {
                 mutedText = mutedText,
                 dividerColor = dividerColor,
             )
-            Screen.Results -> PlaceholderScreen(
+            is Screen.Results -> PlaceholderScreen(
                 title = "Results",
                 onBack = { currentScreen.value = Screen.Matches },
                 drawerOpen = drawerOpen,
@@ -352,7 +361,7 @@ fun App() {
                 accentColor = accentColor,
                 mutedText = mutedText,
             )
-            Screen.Wallet -> PlaceholderScreen(
+            is Screen.Wallet -> PlaceholderScreen(
                 title = "Wallet",
                 onBack = { currentScreen.value = Screen.Matches },
                 drawerOpen = drawerOpen,
@@ -365,7 +374,7 @@ fun App() {
                 accentColor = accentColor,
                 mutedText = mutedText,
             )
-            Screen.Rules -> PlaceholderScreen(
+            is Screen.Rules -> PlaceholderScreen(
                 title = "Rules",
                 onBack = { currentScreen.value = Screen.Matches },
                 drawerOpen = drawerOpen,
@@ -378,7 +387,7 @@ fun App() {
                 accentColor = accentColor,
                 mutedText = mutedText,
             )
-            Screen.OddsGuide -> PlaceholderScreen(
+            is Screen.OddsGuide -> PlaceholderScreen(
                 title = "Odds Guide",
                 onBack = { currentScreen.value = Screen.Matches },
                 drawerOpen = drawerOpen,
@@ -391,7 +400,7 @@ fun App() {
                 accentColor = accentColor,
                 mutedText = mutedText,
             )
-            Screen.ChangePassword -> PlaceholderScreen(
+            is Screen.ChangePassword -> PlaceholderScreen(
                 title = "Change Password",
                 onBack = { currentScreen.value = Screen.Matches },
                 drawerOpen = drawerOpen,
@@ -466,7 +475,7 @@ fun LoginScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         // Full-bleed background
         Image(
-            painter = painterResource(id = R.drawable.bagan1),
+            painter = painterResource(id = com.phothutaw.nativeapp.R.drawable.bagan1),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
@@ -476,13 +485,13 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .padding(androidx.compose.foundation.layout.PaddingValues(24.dp)),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             // Logo
             Image(
-                painter = painterResource(id = R.drawable.logo),
+                painter = painterResource(id = com.phothutaw.nativeapp.R.drawable.logo),
                 contentDescription = "Logo",
                 modifier = Modifier.size(120.dp)
             )
@@ -496,7 +505,7 @@ fun LoginScreen(
                 color = Color.White
             )
             Text(
-                text = stringResource(id = R.string.app_tagline),
+                text = stringResource(id = com.phothutaw.nativeapp.R.string.app_tagline),
                 fontSize = 14.sp,
                 color = Color.White.copy(alpha = 0.8f),
                 textAlign = TextAlign.Center,
@@ -509,7 +518,7 @@ fun LoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .width(360.dp),
-                elevation = 8.dp,
+                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = cardBg)
             ) {
@@ -909,7 +918,7 @@ fun MatchCard(
             ) {
                 BetOptionButton(
                     text = "Over ${fmtGoals(match.goalTotal)}",
-                    isSelected = alreadySelected && selectedBets.firstOrNull { it.match.id == match.id }?.goal == match.goalTotal,
+                    isSelected = alreadySelected && selectedBets.firstOrNull { it.match.id == match.id }?.goal == match.goalTotal && selectedBets.firstOrNull { it.match.id == match.id }?.type == BetType.MIX,
                     onClick = {
                         val selBet = SelectedBet(match, betType, match.goalTotal, match.goalTotalPrice)
                         onToggle(selBet, true)
@@ -921,7 +930,7 @@ fun MatchCard(
                 )
                 BetOptionButton(
                     text = "Under ${fmtGoals(match.goalTotal)}",
-                    isSelected = alreadySelected && selectedBets.firstOrNull { it.match.id == match.id }?.goal == match.goalTotal,
+                    isSelected = alreadySelected && selectedBets.firstOrNull { it.match.id == match.id }?.goal == match.goalTotal && selectedBets.firstOrNull { it.match.id == match.id }?.type == BetType.MIX,
                     onClick = {
                         val selBet = SelectedBet(match, betType, match.goalTotal, match.goalTotalPrice)
                         onToggle(selBet, true)
@@ -1153,8 +1162,14 @@ data class SelectedBet(
     val price: Int
 )
 
-enum class Screen {
-    Login, Matches, Results, Wallet, Rules, OddsGuide, ChangePassword
+sealed class Screen {
+    object Login : Screen()
+    object Matches : Screen()
+    object Results : Screen()
+    object Wallet : Screen()
+    object Rules : Screen()
+    object OddsGuide : Screen()
+    object ChangePassword : Screen()
 }
 
 // ==================== Helpers ====================
