@@ -62,8 +62,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.px
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineScope
@@ -78,6 +78,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
+import androidx.compose.material3.OptIn
 
 class PhoThuTawApplication : Application() {
     override fun onCreate() {
@@ -237,6 +238,7 @@ object TokenStore {
     fun clearToken() {}
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(isDarkTheme: Boolean) {
     Column(modifier = Modifier.fillMaxSize()) {
