@@ -130,6 +130,57 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlinx.serialization.Serializable
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import okhttp3.MediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import androidx.datastore.preferences.PreferenceDataStoreFactory
+import androidx.datastore.preferences.PreferencesSerializer
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawLine
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -140,6 +191,57 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawLine
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlinx.serialization.Serializable
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import okhttp3.MediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import androidx.datastore.preferences.PreferenceDataStoreFactory
+import androidx.datastore.preferences.PreferencesSerializer
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawLine
@@ -375,7 +477,7 @@ object BetCalculator {
     }
 
     fun calculateMixPayout(stake: Long, decimalOdds: List<Double>): Long {
-        val netOdds = mixNetOdds(decimalOdds)
+        val netOdds = mixNetOdds(picksOdds = decimalOdds)
         return (stake * netOdds).roundToLong()
     }
 
@@ -516,7 +618,7 @@ fun HomeScreen(
         }
         Box(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
             if (viewMode == ViewMode.Matches) {
-                BetSlipBar(selectedCount = selectedBets.size, selectedTab = selectedTab, stake = stake, onStakeChange = { stake = it }, potentialPayout = potentialPayout, onClear = { selectedBets.clear() }, onPlaceBet = { if (selectedTab == 0) { if (selectedBets.size < 2) toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ ရွေးပါ — နောက်ထပ် " + (2 - selectedBets.size) + " ပွဲ ရွေးပါ" else if (selectedBets.size > 11) toastMessage = "အများဆုံး ၁၁ ပွဲသာ ရွေးလို့ရပါသည်" else if (stake < 500) toastMessage = "လောင်းငွေ အနည်းဆုံး 500 Ks ထည့်ပါ" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ ရှိသည်)" else showConfirm = true } else { if (selectedBets.isEmpty()) toastMessage = "ပွဲတစ်ခုကို အရင်ရွေးပါ — ဘော်ဒီ (သို့မဟုတ်) Over/Under ကို နှိပ်ပါ" else if (stake < 1000) toastMessage = "လောင်းငွေ အနည်းဆုံး 1000 Ks ထည့်ပါ" else if (stake > 500000) toastMessage = "အများဆုံး ၅၀၀,၀၀၀ Ks သာ လောင်းနိုင်ပါသည်" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ ရှိသည်)" else showConfirm = true } }, onHistoryClick = { onNavigate(Screen.History) }, onWalletClick = { onNavigate(Screen.Wallet) }, showConfirm = showConfirm, onConfirmYes = { showConfirm = false; scope.launch { val success = try { if (token.isNotBlank()) { val betsToPush = selectedBets.map { sb -> Bet(id = System.currentTimeMillis() + sb.matchId, matchId = sb.matchId, league = sb.match.league, home = sb.match.home, away = sb.match.away, side = sb.side, odds = sb.odds, price = sb.price, stake = stake, betType = if (selectedTab == 0) BetType.MIX else BetType.SINGLE, timestamp = System.currentTimeMillis(), status = BetStatus.PENDING) }; val walletEntry = WalletEntry(id = System.currentTimeMillis(), user = "user1", by = "system", amount = -stake, type = "debit", note = "Bet placed", date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())); val pushReq = PushRequest(credit = balance - stake, bets = betsToPush, wallet = listOf(walletEntry)); val pushResp = withContext(Dispatchers.IO) { PhoThuTawApiProvider.getApi().push("Bearer $token", pushReq) }; if (pushResp.ok) { balance = pushResp.credit ?: balance - stake; true } else false } else true } catch (e: Exception) { false }; if (success) { selectedBets.clear(); stake = 0; toastMessage = "လောင်းခြင်း အောင်မြင်ပါသည်။" } else { toastMessage = "လောင်းခြင်း မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။" } } }, onConfirmNo = { showConfirm = false } ) }
+                BetSlipBar(selectedCount = selectedBets.size, selectedTab = selectedTab, stake = stake, onStakeChange = { stake = it }, potentialPayout = potentialPayout, onClear = { selectedBets.clear() }, onPlaceBet = { if (selectedTab == 0) { if (selectedBets.size < 2) toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ ရွေးပါ — နောက်ထပ် " + (2 - selectedBets.size) + " ပွဲ ရွေးပါ" else if (selectedBets.size > 11) toastMessage = "အများဆုံး ၁၁ ပွဲသာ ရွေးလို့ရပါသည်" else if (stake < 500) toastMessage = "လောင်းငွေ အနည်းဆုံး 500 Ks ထည့်ပါ" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ 숯သည်)" else showConfirm = true } else { if (selectedBets.isEmpty()) toastMessage = "ပွဲတစ်ခုကို အရင်ရွေးပါ — ဘော်ဒီ (သို့မဟုတ်) Over/Under ကို နှိပ်ပါ" else if (stake < 1000) toastMessage = "လောင်းငွေ အနည်းဆုံး 1000 Ks ထည့်ပါ" else if (stake > 500000) toastMessage = "အများဆုံး ၅၀၀,၀၀၀ Ks သာ လောင်းနိုင်ပါသည်" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ 숯သည်)" else showConfirm = true } }, onHistoryClick = { onNavigate(Screen.History) }, onWalletClick = { onNavigate(Screen.Wallet) }, showConfirm = showConfirm, onConfirmYes = { showConfirm = false; scope.launch { val success = try { if (token.isNotBlank()) { val betsToPush = selectedBets.map { sb -> Bet(id = System.currentTimeMillis() + sb.matchId, matchId = sb.matchId, league = sb.match.league, home = sb.match.home, away = sb.match.away, side = sb.side, odds = sb.odds, price = sb.price, stake = stake, betType = if (selectedTab == 0) BetType.MIX else BetType.SINGLE, timestamp = System.currentTimeMillis(), status = BetStatus.PENDING) }; val walletEntry = WalletEntry(id = System.currentTimeMillis(), user = "user1", by = "system", amount = -stake, type = "debit", note = "Bet placed", date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())); val pushReq = PushRequest(credit = balance - stake, bets = betsToPush, wallet = listOf(walletEntry)); val pushResp = withContext(Dispatchers.IO) { PhoThuTawApiProvider.getApi().push("Bearer $token", pushReq) }; if (pushResp.ok) { balance = pushResp.credit ?: balance - stake; true } else false } else true } catch (e: Exception) { false }; if (success) { selectedBets.clear(); stake = 0; toastMessage = "လောင်းခြင်းအောင်မြင်ပါသည်။" } else { toastMessage = "လောင်းခြင်းမအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။" } } }, onConfirmNo = { showConfirm = false } ) }
         }
         toastMessage?.let { msg -> Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color(0xFF101828).copy(alpha = 0.9f), RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) { Text(msg, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium) } }
         if (drawerOpen) { DrawerPanel(username = try { TokenStore.get().getSavedUsername() ?: "" } catch (e: Exception) { "" }, onDismiss = { drawerOpen = false }, onRules = { drawerOpen = false; onNavigate(Screen.Rules) }, onChangePw = { drawerOpen = false; onNavigate(Screen.ChangePw) }, onHome = { drawerOpen = false; viewMode = ViewMode.Menu }, onOdds = { drawerOpen = false; onNavigate(Screen.Odds) }, onLang = { drawerOpen = false; onNavigate(Screen.Lang) }, onWallet = { drawerOpen = false; onNavigate(Screen.Wallet) }, onHistory = { drawerOpen = false; onNavigate(Screen.History) }, onLogout = { drawerOpen = false; onLogout() }) }
@@ -557,9 +659,15 @@ fun HomeScreen(
     }
 }
 
-// ==================== Match Card (Mix) ====================
+// ==================== Mix Match Card ====================
 
-@Composable fun MixMatchCard(match: Match, selectedTab: Int, leagueFilter: String, leagueOptions: List<String>, onLeagueFilterChange: (String) -> Unit, onTabChange: (Int) -> Unit, onBack: () -> Unit, onRefresh: () -> Unit, selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>, onToggle: (BetSide, Double, Int, Match) -> Unit, isLoading: Boolean, onOpenDetail: (Match) -> Unit, teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}) {
+@Composable fun MixMatchCard(
+    match: Match, selectedTab: Int, leagueFilter: String, leagueOptions: List<String>,
+    onLeagueFilterChange: (String) -> Unit, onTabChange: (Int) -> Unit, onBack: () -> Unit,
+    onRefresh: () -> Unit, selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
+    onToggle: (BetSide, Double, Int, Match) -> Unit, isLoading: Boolean, onOpenDetail: (Match) -> Unit,
+    teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}
+) {
     val isSelected = { side: BetSide -> selectedBets.any { it.matchId == match.id && it.side == side } }
     val handicapLabel = if (match.homeUpper) match.odds else -match.odds
     val handicapText = if (handicapLabel > 0) "+$handicapLabel" else handicapLabel.toString()
@@ -579,13 +687,13 @@ fun HomeScreen(
             }
             Text("ပွဲချိန် : " + formatMatchTime(match), color = timeFg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().background(timeBg).padding(horizontal = 8.dp, vertical = 4.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                MixCell(label = teamName(match, "home", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) upBadge else "", selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = true, onClick = { onToggle(BetSide.HOME, match.odds, match.price, match) })
-                MixCell(label = teamName(match, "away", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) "" else upBadge, selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = false, onClick = { onToggle(BetSide.AWAY, -match.odds, match.price, match) })
+                MixCell(label = teamName(match, "home", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) upBadge else "", selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = true, onClick = { onToggle(BetSide.HOME, match.odds, match.price, match) })
+                MixCell(label = teamName(match, "away", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) "" else upBadge, selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = false, onClick = { onToggle(BetSide.AWAY, -match.odds, match.price, match) })
             }
             Row(modifier = Modifier.fillMaxWidth()) {
-                MixCell(label = "Over ${match.goalTotal}", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = true, onClick = { onToggle(BetSide.OVER, match.goalTotal, match.goalTotalPrice, match) })
-                Box(modifier = Modifier.background(cellBg).padding(horizontal = 6.dp, vertical = 10.dp).width(52.dp).height(38.dp).drawBehind { drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f); drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f) }, contentAlignment = Alignment.Center) { Text(ouBadgeText, color = Color(0xFFFDE68A), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, textAlign = TextAlign.Center) }
-                MixCell(label = "Under ${match.goalTotal}", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = false, onClick = { onToggle(BetSide.UNDER, match.goalTotal, match.goalTotalPrice, match) })
+                MixCell(label = "Over ${match.goalTotal}", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = true, onClick = { onToggle(BetSide.OVER, match.goalTotal, match.goalTotalPrice, match) })
+                Box(modifier = Modifier.background(cellBg).padding(horizontal = 6.dp, vertical = 10.dp).width(52.dp).height(38.dp).drawBehind { drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) { Text(ouBadgeText, color = Color(0xFFFDE68A), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, textAlign = TextAlign.Center) }
+                MixCell(label = "Under ${match.goalTotal}", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = false, onClick = { onToggle(BetSide.UNDER, match.goalTotal, match.goalTotalPrice, match) })
             }
         }
     }
@@ -595,20 +703,23 @@ fun HomeScreen(
 
 @Composable fun MixCell(label: String, modifier: Modifier = Modifier, badge: String, selected: Boolean, cellBg: Color, dividerColor: Color, isFirst: Boolean, onClick: () -> Unit) {
     Box(modifier = modifier.background(if (selected) Color(0xFFF79009) else cellBg).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 10.dp).heightIn(min = 38.dp).drawBehind { drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); if (!isFirst) drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-            Text(label, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            if (badge.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(8.dp)); Text(badge, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) }
-        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { Text(label, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)); if (badge.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(8.dp)); Text(badge, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) } }
     }
 }
 
 // ==================== Single Match Card ====================
 
-@Composable fun SingleMatchCard(match: Match, selectedTab: Int, leagueFilter: String, leagueOptions: List<String>, onLeagueFilterChange: (String) -> Unit, onTabChange: (Int) -> Unit, onBack: () -> Unit, onRefresh: () -> Unit, selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>, onToggle: (BetSide, Double, Int, Match) -> Unit, isLoading: Boolean, onOpenDetail: (Match) -> Unit, teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}) {
+@Composable fun SingleMatchCard(
+    match: Match, selectedTab: Int, leagueFilter: String, leagueOptions: List<String>,
+    onLeagueFilterChange: (String) -> Unit, onTabChange: (Int) -> Unit, onBack: () -> Unit,
+    onRefresh: () -> Unit, selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
+    onToggle: (BetSide, Double, Int, Match) -> Unit, isLoading: Boolean, onOpenDetail: (Match) -> Unit,
+    teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}
+) {
     val isSelected = { side: BetSide -> selectedBets.any { it.matchId == match.id && it.side == side } }
     val effPrice = match.price; val effOdds = match.odds; val effGoalTotal = match.goalTotal; val effGoalTotalPrice = match.goalTotalPrice; val isBig = match.big; val isEq = (effOdds == 0.0)
-    val upBadge = if (isEq) "= " + fmtPrice(effPrice) else (if (effOdds > 0) fmtGoals(effOdds) + " " else "") + fmtPrice(effPrice)
-    val ouBadgeText = fmtGoals(effGoalTotal) + " " + fmtPrice(effGoalTotalPrice)
+    val upBadge = if (match.odds == 0.0) "= " + fmtPrice(match.price) else (if (match.odds > 0) fmtGoals(match.odds) + " " else "") + fmtPrice(match.price)
+    val ouBadgeText = fmtGoals(match.goalTotal) + " " + fmtPrice(match.goalTotalPrice)
     val boxBg = if (isBig) Color(0xFF101828) else Color(0xFF9AA0A6)
     val cellBg = if (isBig) Color(0xFF1D2939) else Color(0xFF7A828B)
     val timeBg = if (isBig) Color(0xFF1D2939) else Color(0xFF4B5563)
@@ -618,18 +729,18 @@ fun HomeScreen(
         Column(modifier = Modifier.fillMaxWidth().background(boxBg, RoundedCornerShape(6.dp)).clip(RoundedCornerShape(6.dp))) {
             Row(modifier = Modifier.fillMaxWidth().background(Color(0xFFC7CCD1)).clickable { /* onOpenDetail(match) */ }.padding(horizontal = 8.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("★", color = Color(0xFF12B76A), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), modifier = Modifier.weight(1f))
-                if (isBig) { Box(modifier = Modifier.background(Color(0xFFFDB022), RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) { Text("ပွဲကြီး", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF7A2E0E)) } }
+                Text(match.league, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828))
+                if (match.big) { Box(modifier = Modifier.background(Color(0xFFFDB022), RoundedCornerShape(999.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) { Text("ပွဲကြီး", fontSize = 10.5.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF7A2E0E)) } }
             }
             Text("ပွဲချိန် : " + formatMatchTime(match), color = timeFg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.fillMaxWidth().background(timeBg).padding(horizontal = 8.dp, vertical = 4.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                SingleCell(label = teamName(match, "home", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) upBadge else "", selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = true, onClick = { /* onToggle(BetSide.HOME, effOdds, pickedPrice(match, BetSide.HOME), match) */ })
-                SingleCell(label = teamName(match, "away", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) "" else upBadge, selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = false, onClick = { /* onToggle(BetSide.AWAY, -effOdds, pickedPrice(match, BetSide.AWAY), match) */ })
+                SingleCell(label = teamName(match, "home", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) upBadge else "", selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = true, onClick = { /* onToggle(BetSide.HOME, effOdds, pickedPrice(match, BetSide.HOME), match) */ })
+                SingleCell(label = teamName(match, "away", teamLang), modifier = Modifier.weight(1f), badge = if (match.homeUpper) "" else upBadge, selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = false, onClick = { /* onToggle(BetSide.AWAY, -effOdds, pickedPrice(match, BetSide.AWAY), match) */ })
             }
             Row(modifier = Modifier.fillMaxWidth()) {
-                SingleCell(label = "Over", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = true, onClick = { /* onToggle(BetSide.OVER, effGoalTotal, effGoalTotalPrice, match) */ })
-                Box(modifier = Modifier.background(cellBg).padding(horizontal = 6.dp, vertical = 10.dp).width(52.dp).height(38.dp).drawBehind { drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) { Text("Over/Under", color = Color(0xFFFDE68A), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, textAlign = TextAlign.Center) }
-                SingleCell(label = "Under", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = Color.White.copy(alpha = 0.18f), isFirst = false, onClick = { /* onToggle(BetSide.UNDER, effGoalTotal, pickedPriceOU(match), match) */ })
+                SingleCell(label = "Over ${match.goalTotal}", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = true, onClick = { /* onToggle(BetSide.OVER, match.goalTotal, match.goalTotalPrice, match) */ })
+                Box(modifier = Modifier.background(cellBg).padding(horizontal = 6.dp, vertical = 10.dp).width(52.dp).height(38.dp).drawBehind { drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); drawLine(Color.White.copy(alpha = 0.18f), start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) { Text(ouBadgeText, color = Color(0xFFFDE68A), fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, textAlign = TextAlign.Center) }
+                SingleCell(label = "Under ${match.goalTotal}", modifier = Modifier.weight(1f), badge = "", selected = false, cellBg = cellBg, dividerColor = dividerColor, isFirst = false, onClick = { /* onToggle(BetSide.UNDER, match.goalTotal, match.goalTotalPrice, match) */ })
             }
         }
     }
@@ -638,18 +749,27 @@ fun HomeScreen(
 // ==================== Single Cell ====================
 
 @Composable fun SingleCell(label: String, modifier: Modifier = Modifier, badge: String, selected: Boolean, cellBg: Color, dividerColor: Color, isFirst: Boolean, onClick: () -> Unit) {
-    Box(modifier = modifier.background(if (selected) Color(0xFFF79009) else cellBg).clickable { /* onClick() */ }.padding(horizontal = 8.dp, vertical = 10.dp).heightIn(min = 38.dp).drawBehind { drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); if (!isFirst) drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.background(if (selected) Color(0xFFF79009) else cellBg).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 10.dp).heightIn(min = 38.dp).drawBehind { drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); if (!isFirst) drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { Text(label, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)); if (badge.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(8.dp)); Text(badge, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) } }
     }
 }
 
 // ==================== Matches View ====================
 
-@Composable fun MatchesView(matches: List<Match>, bigMatches: List<Match>, smallMatches: List<Match>, selectedTab: Int, leagueFilter: String, leagueOptions: List<String>, onLeagueFilterChange: (String) -> Unit, onTabChange: (Int) -> Unit, onBack: () -> Unit, onRefresh: () -> Unit, selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>, onToggle: (BetSide, Double, Int, Match) -> Unit, isLoading: Boolean, onOpenDetail: (Match) -> Unit = {}, teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}) {
+@Composable fun MatchesView(
+    matches: List<Match>, bigMatches: List<Match>, smallMatches: List<Match>,
+    selectedTab: Int, leagueFilter: String, leagueOptions: List<String>,
+    onLeagueFilterChange: (String) -> Unit, onTabChange: (Int) -> Unit, onBack: () -> Unit,
+    onRefresh: () -> Unit, selectedBets: androidx.compose.runtime.snapshots.SnapshotStateList<SelectedBet>,
+    onToggle: (BetSide, Double, Int, Match) -> Unit,
+    isLoading: Boolean, onOpenDetail: (Match) -> Unit = {},
+    teamLang: String = "my", isDarkMode: Boolean = false, onToggleDark: () -> Unit = {}
+) {
     val scrollState = rememberScrollState()
     Column(modifier = Modifier.fillMaxSize().padding(bottom = 120.dp)) {
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text(if (selectedTab == 0) "မောင်း" else "ဘော်ဒီ/ဂိုးပေါင်း", fontSize = 19.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF101828), modifier = Modifier.weight(1f)); Box(modifier = Modifier.background(Color.White, RoundedCornerShape(14.dp)).clickable { /* onRefresh() */ }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("↻ Refresh", color = Color(0xFFE11D2E), fontSize = 14.sp, fontWeight = FontWeight.ExtraBold) } }
-        if (isLoading) { androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.fillMaxWidth().padding(16.dp)) } else {
+        if (isLoading) { androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.fillMaxSize().padding(16.dp)) }
+        else {
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { leagueOptions.forEach { league -> FilterChip(selected = leagueFilter == league, onClick = { leagueFilter = league }, label = { Text(if (league.isEmpty()) "လိဂ်အားလုံး" else league) }, colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Color(0xFFE11D2E), unselectedContainerColor = Color.White, selectedLabelColor = Color.White, unselectedLabelColor = Color(0xFFE11D2E))) } }
                 val matchesToShow = if (selectedTab == 0) bigMatches else smallMatches
@@ -661,11 +781,15 @@ fun HomeScreen(
 
 // ==================== Bet Slip Bar ====================
 
-@Composable fun BetSlipBar(selectedCount: Int, selectedTab: Int, stake: Long, onStakeChange: (Long) -> Unit, potentialPayout: Long, onClear: () -> Unit, onPlaceBet: () -> Unit, onHistoryClick: () -> Unit, onWalletClick: () -> Unit, showConfirm: Boolean, onConfirmYes: () -> Unit, onConfirmNo: () -> Unit) {
+@Composable fun BetSlipBar(
+    selectedCount: Int, selectedTab: Int, stake: Long, onStakeChange: (Long) -> Unit,
+    potentialPayout: Long, onClear: () -> Unit, onPlaceBet: () -> Unit,
+    onHistoryClick: () -> Unit, onWalletClick: () -> Unit,
+    showConfirm: Boolean, onConfirmYes: () -> Unit, onConfirmNo: () -> Unit
+) {
     val slipLabel = if (selectedTab == 0) "မောင်း: $selectedCount/2" else "ဘော်ဒီ/ဂိုးပေါင်း"
     val slipSummaryText = if (selectedTab == 0) { if (selectedCount == 0) "ပွဲများကို ရွေးပါ (အနည်းဆုံး ၂ ပွဲ)" else if (selectedCount < 2) "အကောက် 15% • အနည်းဆုံး ၂ ပွဲ လိုပါသည်" else "အကောက် 15%" } else "တစ်ချက်သာလောင်းနိုင်သည်"
-    if (showConfirm) { Box(modifier = Modifier.fillMaxWidth().height(110.dp).background(Color(0xFF101828).copy(alpha = 0.95f)).padding(horizontal = 12.dp, vertical = 10.dp)) { Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { Text("လောင်းခြင်းမှန် ဆက်လုပ်မလား?", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold); androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp)); Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { /* onConfirmNo */ }, colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.2f), contentColor = Color.White), modifier = Modifier.weight(1f)) { Text("မလုပ်တော့ပါ", fontWeight = FontWeight.Bold) }; Button(onClick = { /* onConfirmYes */ }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D2E), contentColor = Color.White), modifier = Modifier.weight(1f)) { Text("ဟုတ်ကဲ့ လောင်းမည်", fontWeight = FontWeight.ExtraBold) } } } } } else { Box(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF7F1D1D), Color(0xFF111827)))).padding(horizontal = 12.dp, vertical = 10.dp).padding(bottom = 10.dp)) { Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text("လောင်းမည်", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(86.dp).wrapContentWidth(Alignment.Start)); OutlinedTextField(value = "", onValueChange = {}, label = { Text("လောင်းငွေ", color = Color(0xFF667085), fontSize = 12.sp) }, modifier = Modifier.weight(1f, fill = true).background(Color.White, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 0.dp), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = OutlinedTextFieldDefaults.colors(containerColor = Color.White, focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, unfocusedBorderColor = Color(0xFFFECDC2), focusedBorderColor = Color(0xFFFECDC2), disabledBorderColor = Color(0xFFFECDC2), cursorColor = Color(0xFFE11D2E))); Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD92D20), contentColor = Color.White), shape = RoundedCornerShape(999.dp), modifier = Modifier.padding(vertical = 4.dp).padding(horizontal = 20.dp)) { Text("လောင်းမည်", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) } }; Text("", color = Color(0xFFFFE1E4), fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(start = 94.dp)) } } }
-}
+    if (showConfirm) { Box(modifier = Modifier.fillMaxWidth().height(110.dp).background(Color(0xFF101828).copy(alpha = 0.95f)).padding(horizontal = 12.dp, vertical = 10.dp)) { Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) { Text("လောင်းခြင်းမှန် ဆက်လုပ်မလား?", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold); androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(12.dp)); Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { Button(onClick = { /* onConfirmNo */ }, colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.2f), contentColor = Color.White), modifier = Modifier.weight(1f)) { Text("မလုပ်တော့ပါ", fontWeight = FontWeight.Bold) }; Button(onClick = { /* onConfirmYes */ }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE11D2E), contentColor = Color.White), modifier = Modifier.weight(1f)) { Text("ဟုတ်ကဲ့ လောင်းမည်", fontWeight = FontWeight.ExtraBold) } } } } } else { Box(modifier = Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF7F1D1D), Color(0xFF111827)))).padding(horizontal = 12.dp, vertical = 10.dp).padding(bottom = 10.dp)) { Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text("လောင်းမည်", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(86.dp).wrapContentWidth(Alignment.Start)); OutlinedTextField(value = "", onValueChange = {}, label = { Text("လောင်းငွေ") }, modifier = Modifier.weight(1f, fill = true).background(Color.White, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 0.dp), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), colors = OutlinedTextFieldDefaults.colors(containerColor = Color.White, focusedContainerColor = Color.White, unfocusedContainerColor = Color.White, unfocusedBorderColor = Color(0xFFFECDC2), focusedBorderColor = Color(0xFFFECDC2), disabledBorderColor = Color(0xFFFECDC2), cursorColor = Color(0xFFE11D2E))); Button(onClick = {}, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD92D20), contentColor = Color.White), shape = RoundedCornerShape(999.dp), modifier = Modifier.padding(vertical = 4.dp).padding(horizontal = 20.dp)) { Text("လောင်းမည်", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold) } } Text("", color = Color(0xFFFFE1E4), fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(start = 94.dp)) } } }
 
 // ==================== Other Screens (Stubs) ====================
 
@@ -678,7 +802,21 @@ fun HomeScreen(
 @Composable fun ChangePwScreen(token: String, onBack: () -> Unit) { Box(modifier = Modifier.fillMaxSize()) { Text("ChangePwScreen") } }
 @Composable fun LangScreen(onBack: () -> Unit) { Box(modifier = Modifier.fillMaxSize()) { Text("LangScreen") } }
 @Composable fun DrawerPanel(username: String, onDismiss: () -> Unit, onRules: () -> Unit, onChangePw: () -> Unit, onHome: () -> Unit, onOdds: () -> Unit, onLang: () -> Unit, onWallet: () -> Unit, onHistory: () -> Unit, onLogout: () -> Unit) { Box(modifier = Modifier.fillMaxSize()) { Text("DrawerPanel") } }
-@Composable fun MenuTile(icon: String, title: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) { Card(modifier = modifier.background(Color(0xFFE11D2E), RoundedCornerShape(22.dp)).padding(16.dp).weight(1f).fillMaxHeight().clickable { onClick() }) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Text(icon, fontSize = 28.sp); androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White); if (sub.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(sub, fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium) } } } }
+@Composable fun MenuTile(icon: String, title: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) { Card(modifier = modifier.background(Color(0xFFE11D2E), RoundedCornerShape(22.dp)).padding(16.dp).weight(1f).fillMaxHeight().clickable { onClick() }) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Text(icon, fontSize = 28.sp); androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White); if (sub.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(sub, fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium) } } }
+
+// ==================== Helpers ====================
+
+val TOP_LEAGUES = listOf("England Premier League", "Spain La Liga", "Italy Serie A", "Germany Bundesliga", "France Ligue 1", "UEFA Champions League", "UEFA Europa League")
+
+fun formatNumber(n: Long): String = java.text.NumberFormat.getNumberInstance(Locale.US).format(n)
+fun formatMatchTime(m: Match): String { val iso = m.startTime; if (iso.length >= 16 && iso[4] == '-' && iso[7] == '-') { val d = java.time.ZonedDateTime.parse(iso.replace("Z", "+00:00")).withZoneSameInstant(java.time.ZoneId.of("Asia/Yangon")); return "${String.format("%02d", d.dayOfMonth)}-${String.format("%02d", d.monthValue)}-${d.year} ${String.format("%02d", d.hour)}:${String.format("%02d", d.minute)}" }; if (m.time.isNotBlank()) return m.time; return m.startTime.take(16).replace("T", " ") }
+fun teamName(m: Match, side: String, lang: String): String = when (side) { "home" -> if (lang == "my" && m.homeMy != null) m.homeMy!! else m.home; "away" -> if (lang == "my" && m.awayMy != null) m.awayMy!! else m.away; else -> "" }
+fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
+fun fmtGoals(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
+fun pickedPrice(m: Match, side: BetSide): Int { val canon = m.price; val givingIsHome = m.homeUpper; val pickedIsGiving = (side == BetSide.HOME && givingIsHome) || (side == BetSide.AWAY && !givingIsHome); if (pickedIsGiving) return canon; if (canon == 0) return 0; return kotlin.math.round(-10000.0 / canon).toInt() }
+fun pickedPriceOU(m: Match): Int { val canon = m.goalTotalPrice; if (canon == 0) return 0; return kotlin.math.round(-10000.0 / canon).toInt() }
+fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
+fun fmtGoals(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 
 // ==================== Helpers ====================
 
