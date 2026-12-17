@@ -569,7 +569,7 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
         }
 
         // Bottom Bet Slip Bar (web .bottomBar) - ONLY on Mix/Single matches views (web showView)
-        if (viewMode == ViewMode.Matches && (selectedTab == 0 || selectedBets.isNotEmpty())) {
+        if (viewMode == ViewMode.Matches) {
             BetSlipBar(
                 selectedCount = selectedBets.size,
                 selectedTab = selectedTab,
