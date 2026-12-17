@@ -551,9 +551,16 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
                 },
                 selectedBets = selectedBets,
                 onToggle = { side, odds, price, match ->
-                    val existingIndex = selectedBets.indexOfFirst { it.matchId == match.id && it.side == side }
-                    if (existingIndex >= 0) selectedBets.removeAt(existingIndex)
-                    else selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                    if (selectedTab == 0) { // Mix: allow multiple bets per match (different sides)
+                        val existingIndex = selectedBets.indexOfFirst { it.matchId == match.id && it.side == side }
+                        if (existingIndex >= 0) selectedBets.removeAt(existingIndex)
+                        else selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                    } else { // Single: only ONE bet per match
+                        // Remove any existing bet for this match
+                        val existingIndices = selectedBets.indices.filter { i -> selectedBets[i].matchId == match.id }.toList()
+                        for (i in existingIndices.reversed()) selectedBets.removeAt(i)
+                        selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                    }
                 },
                 isLoading = isLoading,
                 onOpenDetail = onOpenDetail,
@@ -562,7 +569,7 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
         }
 
         // Bottom Bet Slip Bar (web .bottomBar) - ONLY on Mix/Single matches views (web showView)
-        if (viewMode == ViewMode.Matches) {
+        if (viewMode == ViewMode.Matches && (selectedTab == 0 || selectedBets.isNotEmpty())) {
             BetSlipBar(
                 selectedCount = selectedBets.size,
                 selectedTab = selectedTab,
