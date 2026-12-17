@@ -226,6 +226,8 @@ fun darkBorder(d: Boolean): Color = if (d) Color(0xFF374151) else Color(0xFFEAEC
 
 enum class Screen { Login, Home, History, Wallet, Results, Rules, Detail, Odds, ChangePw, Lang }
 
+enum class ViewMode { Menu, Matches }
+
 val TOP_LEAGUES = listOf(
     "Premier League", "La Liga", "Serie A", "Bundesliga", "Ligue 1",
     "Champions League", "Europa League", "USA Major League Soccer",
