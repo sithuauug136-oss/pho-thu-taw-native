@@ -454,7 +454,7 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
     val smallMatches = sortedMatches.filter { !it.big }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        // Background
+        // Background layer
         Box(modifier = Modifier.fillMaxSize().background(
             if (isDarkMode) Color(0xFF111827)
             else if (viewMode == ViewMode.Menu) Color(0xFFFBEED3)
@@ -474,114 +474,114 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
             }
         }
 
-        // Main content + Bet slip overlay (web-style fixed bottom bar)
+        // Main content area (scrollable) + Bet slip fixed at bottom
         Column(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.Top
         ) {
-            TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = onToggleDark)
+            TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = onToggleTheme)
             MarqueeBar(text = marqueeText)
 
-        // Balance card (web .card.balance)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .background(
-                    Brush.verticalGradient(listOf(
-                        Color.White.copy(alpha = 0.88f),
-                        Color(0xFFFFF7F7).copy(alpha = 0.84f)
-                    )),
-                    RoundedCornerShape(20.dp)
+            // Balance card (web .card.balance)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .background(
+                        Brush.verticalGradient(listOf(
+                            Color.White.copy(alpha = 0.88f),
+                            Color(0xFFFFF7F7).copy(alpha = 0.84f)
+                        )),
+                        RoundedCornerShape(20.dp)
+                    )
+                    .border(width = 1.5.dp, color = Color(0xFFFEE4E2), shape = RoundedCornerShape(20.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    formatNumber(balance) + " Ks",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF101828)
                 )
-                .border(width = 1.5.dp, color = Color(0xFFFEE4E2), shape = RoundedCornerShape(20.dp))
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) {
-            Text(
-                formatNumber(balance) + " Ks",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.ExtraBold,
-                color = Color(0xFF101828)
-            )
-            Text("လက်ကျန်ငွေ", fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium)
-        }
+                Text("လက်ကျန်ငွေ", fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium)
+            }
 
-        when (viewMode) {
-            ViewMode.Menu -> {
-                // MenuGrid (web .menuGrid 2-col tiles)
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MenuTile("⚽️", "မောင်း", "ပွဲများစွာ ပေါင်းလောင်းရန်", Modifier.weight(1f)) {
-                            selectedTab = 0; selectedBets.clear(); viewMode = ViewMode.Matches
+            when (viewMode) {
+                ViewMode.Menu -> {
+                    // MenuGrid (web .menuGrid 2-col tiles)
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MenuTile("⚽️", "မောင်း", "ပွဲများစွာ ပေါင်းလောင်းရန်", Modifier.weight(1f)) {
+                                selectedTab = 0; selectedBets.clear(); viewMode = ViewMode.Matches
+                            }
+                            MenuTile("🏆", "ဘော်ဒီ/ဂိုးပေါင်း", "တစ်ပွဲချင်း လောင်းရန်", Modifier.weight(1f)) {
+                                selectedTab = 1; selectedBets.clear(); viewMode = ViewMode.Matches
+                            }
                         }
-                        MenuTile("🏆", "ဘော်ဒီ/ဂိုးပေါင်း", "တစ်ပွဲချင်း လောင်းရန်", Modifier.weight(1f)) {
-                            selectedTab = 1; selectedBets.clear(); viewMode = ViewMode.Matches
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MenuTile("🕐", "လောင်းထားသောပွဲစဉ်များ", "", Modifier.weight(1f)) { onNavigate(Screen.History) }
+                            MenuTile("📅", "ပွဲစဉ်ဟောင်းများ / ရလဒ်များ", "", Modifier.weight(1f)) { onNavigate(Screen.Results) }
                         }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MenuTile("🕐", "လောင်းထားသောပွဲစဉ်များ", "", Modifier.weight(1f)) { onNavigate(Screen.History) }
-                        MenuTile("📅", "ပွဲစဉ်ဟောင်းများ / ရလဒ်များ", "", Modifier.weight(1f)) { onNavigate(Screen.Results) }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MenuTile("💰", "ငွေစာရင်း", "", Modifier.weight(1f)) { onNavigate(Screen.Wallet) }
-                        MenuTile("📜", "စည်းကမ်းသတ်မှတ်ချက်များ", "", Modifier.weight(1f)) { onNavigate(Screen.Rules) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MenuTile("💰", "ငွေစာရင်း", "", Modifier.weight(1f)) { onNavigate(Screen.Wallet) }
+                            MenuTile("📜", "စည်းကမ်းသတ်မှတ်ချက်များ", "", Modifier.weight(1f)) { onNavigate(Screen.Rules) }
+                        }
                     }
                 }
-            }
-            ViewMode.Matches -> MatchesView(
-                matches = sortedMatches,
-                bigMatches = bigMatches,
-                smallMatches = smallMatches,
-                selectedTab = selectedTab,
-                leagueFilter = leagueFilter,
-                leagueOptions = leagueOptions,
-                onLeagueFilterChange = { leagueFilter = it },
-                onTabChange = { selectedTab = it; selectedBets.clear() },
-                onBack = { viewMode = ViewMode.Menu; selectedBets.clear() },
-                onRefresh = {
-                    isLoading = true
-                    scope.launch {
-                        try {
-                            val response = withContext(Dispatchers.IO) {
-                                PhoThuTawApiProvider.getApi().getMatches()
+                ViewMode.Matches -> MatchesView(
+                    matches = sortedMatches,
+                    bigMatches = bigMatches,
+                    smallMatches = smallMatches,
+                    selectedTab = selectedTab,
+                    leagueFilter = leagueFilter,
+                    leagueOptions = leagueOptions,
+                    onLeagueFilterChange = { leagueFilter = it },
+                    onTabChange = { selectedTab = it; selectedBets.clear() },
+                    onBack = { viewMode = ViewMode.Menu; selectedBets.clear() },
+                    onRefresh = {
+                        isLoading = true
+                        scope.launch {
+                            try {
+                                val response = withContext(Dispatchers.IO) {
+                                    PhoThuTawApiProvider.getApi().getMatches()
+                                }
+                                val rawMatches = response.all?.matches ?: emptyList()
+                                val allMatches = rawMatches.map { it.toMatch() }
+                                if (allMatches.isNotEmpty()) {
+                                    matches = allMatches
+                                }
+                                toastMessage = "ဆာဗာအပ်ဒိတ်လုပ်ပြီးပါပြီ"
+                            } catch (e: Exception) {
+                                toastMessage = "Refresh failed"
+                            } finally {
+                                isLoading = false
                             }
-                            val rawMatches = response.all?.matches ?: emptyList()
-                            val allMatches = rawMatches.map { it.toMatch() }
-                            if (allMatches.isNotEmpty()) {
-                                matches = allMatches
-                            }
-                            toastMessage = "ဆာဗာအပ်ဒိတ်လုပ်ပြီးပါပြီ"
-                        } catch (e: Exception) {
-                            toastMessage = "Refresh failed"
-                        } finally {
-                            isLoading = false
                         }
-                    }
-                },
-                selectedBets = selectedBets,
-                onToggle = { side, odds, price, match ->
-                    if (selectedTab == 0) { // Mix: allow multiple bets per match (different sides)
-                        val existingIndex = selectedBets.indexOfFirst { it.matchId == match.id && it.side == side }
-                        if (existingIndex >= 0) selectedBets.removeAt(existingIndex)
-                        else selectedBets.add(SelectedBet(match.id, side, odds, price, match))
-                    } else { // Single: only ONE bet per match
-                        // Remove any existing bet for this match
-                        val existingIndices = selectedBets.indices.filter { i -> selectedBets[i].matchId == match.id }.toList()
-                        for (i in existingIndices.reversed()) selectedBets.removeAt(i)
-                        selectedBets.add(SelectedBet(match.id, side, odds, price, match))
-                    }
-                },
-                isLoading = isLoading,
-                onOpenDetail = onOpenDetail,
-                teamLang = teamLang
-            )
+                    },
+                    selectedBets = selectedBets,
+                    onToggle = { side, odds, price, match ->
+                        if (selectedTab == 0) { // Mix: allow multiple bets per match (different sides)
+                            val existingIndex = selectedBets.indexOfFirst { it.matchId == match.id && it.side == side }
+                            if (existingIndex >= 0) selectedBets.removeAt(existingIndex)
+                            else selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                        } else { // Single: only ONE bet per match
+                            val existingIndices = selectedBets.indices.filter { i -> selectedBets[i].matchId == match.id }.toList()
+                            for (i in existingIndices.reversed()) selectedBets.removeAt(i)
+                            selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                        }
+                    },
+                    isLoading = isLoading,
+                    onOpenDetail = onOpenDetail,
+                    teamLang = teamLang
+                )
+            }
         }
 
-        // Bet Slip Bar - Fixed at bottom like web version (web .bottomBar with position:fixed)
-        // Rendered as overlay at bottom of screen using Box
+        // Bet Slip Bar - Fixed at bottom like web version (position:fixed)
+        // Rendered as overlay at bottom using Box with alignment
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -589,97 +589,105 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
         ) {
             if (viewMode == ViewMode.Matches) {
                 BetSlipBar(
-                    if (selectedTab == 0) {
-                        if (selectedBets.size < 2) {
-                            toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ ရွေးပါ — နောက်ထပ် " + (2 - selectedBets.size) + " ပွဲ ရွေးပါ"
-                        } else if (selectedBets.size > 11) {
-                            toastMessage = "အများဆုံး ၁၁ ပွဲသာ ရွေးလို့ရပါသည်"
-                        } else if (stake < 500) {
-                            toastMessage = "လောင်းငွေ အနည်းဆုံး 500 Ks ထည့်ပါ"
-                        } else if (balance < stake) {
-                            toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ ရှိသည်)"
-                        } else {
-                            showConfirm = true
-                        }
-                    } else {
-                        if (selectedBets.isEmpty()) {
-                            toastMessage = "ပွဲတစ်ခုကို အရင် ရွေးပါ — ဘော်ဒီ (သို့မဟုတ်) Over/Under ကို နှိပ်ပါ"
-                        } else if (stake < 1000) {
-                            toastMessage = "လောင်းငွေ အနည်းဆုံး 1000 Ks ထည့်ပါ"
-                        } else if (stake > 500000) {
-                            toastMessage = "အများဆုံး 500,000 Ks သာ လောင်းနိုင်ပါသည်"
-                        } else if (balance < stake) {
-                            toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ ရှိသည်)"
-                        } else {
-                            showConfirm = true
-                        }
-                    }
-                },
-                onHistoryClick = { onNavigate(Screen.History) },
-                onWalletClick = { onNavigate(Screen.Wallet) },
-                showConfirm = showConfirm,
-                onConfirmYes = {
-                    showConfirm = false
-                    scope.launch {
-                        val success = try {
-                            if (token.isNotBlank()) {
-                                val betsToPush = selectedBets.map { sb ->
-                                    Bet(
-                                        id = System.currentTimeMillis() + sb.matchId,
-                                        matchId = sb.matchId,
-                                        league = sb.match.league,
-                                        home = sb.match.home,
-                                        away = sb.match.away,
-                                        side = sb.side,
-                                        odds = sb.odds,
-                                        price = sb.price,
-                                        stake = stake,
-                                        betType = if (selectedTab == 0) BetType.MIX else BetType.SINGLE,
-                                        timestamp = System.currentTimeMillis(),
-                                        status = BetStatus.PENDING
-                                    )
-                                }
-                                val walletEntry = com.phothutaw.nativeapp.data.model.WalletEntry(
-                                    id = System.currentTimeMillis(),
-                                    user = "user1",
-                                    by = "system",
-                                    amount = -stake,
-                                    type = "debit",
-                                    note = "Bet placed",
-                                    date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
-                                )
-                                val pushReq = PushRequest(
-                                    credit = balance - stake,
-                                    bets = betsToPush,
-                                    wallet = listOf(walletEntry)
-                                )
-                                val pushResp = withContext(Dispatchers.IO) {
-                                    PhoThuTawApiProvider.getApi().push("Bearer $token", pushReq)
-                                }
-                                if (pushResp.ok) {
-                                    balance = pushResp.credit ?: balance - stake
-                                    true
-                                } else false
+                    selectedCount = selectedBets.size,
+                    selectedTab = selectedTab,
+                    stake = stake,
+                    onStakeChange = { stake = it },
+                    potentialPayout = potentialPayout,
+                    onClear = { selectedBets.clear() },
+                    onPlaceBet = {
+                        if (selectedTab == 0) {
+                            if (selectedBets.size < 2) {
+                                toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ ရွေးပါ — နောက်ထပ် " + (2 - selectedBets.size) + " ပွဲ ရွေးပါ"
+                            } else if (selectedBets.size > 11) {
+                                toastMessage = "အများဆုံး ၁၁ ပွဲသာ ရွေးလို့ရပါသည်"
+                            } else if (stake < 500) {
+                                toastMessage = "လောင်းငွေ အနည်းဆုံး 500 Ks ထည့်ပါ"
+                            } else if (balance < stake) {
+                                toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ ရှိသည်)"
                             } else {
-                                // Offline demo mode - just succeed
-                                true
+                                showConfirm = true
                             }
-                        } catch (e: Exception) {
-                            false
-                        }
-                        if (success) {
-                            selectedBets.clear()
-                            stake = 0
-                            toastMessage = "လောင်းခြင်း အောင်မြင်ပါသည်။"
                         } else {
-                            toastMessage = "လောင်းခြင်း မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။"
+                            if (selectedBets.isEmpty()) {
+                                toastMessage = "ပွဲတစ်ခုကို အရင်ရွေးပါ — ဘော်ဒီ (သို့မဟုတ်) Over/Under ကို နှိပ်ပါ"
+                            } else if (stake < 1000) {
+                                toastMessage = "လောင်းငွေ အနည်းဆုံး 1000 Ks ထည့်ပါ"
+                            } else if (stake > 500000) {
+                                toastMessage = "အများဆုံး ၅၀၀,၀၀၀ Ks သာ လောင်းနိုင်ပါသည်"
+                            } else if (balance < stake) {
+                                toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ ရှိသည်)"
+                            } else {
+                                showConfirm = true
+                            }
                         }
-                    }
-                },
-                onConfirmNo = { showConfirm = false }
-            )
+                    },
+                    onHistoryClick = { onNavigate(Screen.History) },
+                    onWalletClick = { onNavigate(Screen.Wallet) },
+                    showConfirm = showConfirm,
+                    onConfirmYes = {
+                        showConfirm = false
+                        scope.launch {
+                            val success = try {
+                                if (token.isNotBlank()) {
+                                    val betsToPush = selectedBets.map { sb ->
+                                        Bet(
+                                            id = System.currentTimeMillis() + sb.matchId,
+                                            matchId = sb.matchId,
+                                            league = sb.match.league,
+                                            home = sb.match.home,
+                                            away = sb.match.away,
+                                            side = sb.side,
+                                            odds = sb.odds,
+                                            price = sb.price,
+                                            stake = stake,
+                                            betType = if (selectedTab == 0) BetType.MIX else BetType.SINGLE,
+                                            timestamp = System.currentTimeMillis(),
+                                            status = BetStatus.PENDING
+                                        )
+                                    }
+                                    val walletEntry = com.phothutaw.nativeapp.data.model.WalletEntry(
+                                        id = System.currentTimeMillis(),
+                                        user = "user1",
+                                        by = "system",
+                                        amount = -stake,
+                                        type = "debit",
+                                        note = "Bet placed",
+                                        date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
+                                    )
+                                    val pushReq = PushRequest(
+                                        credit = balance - stake,
+                                        bets = betsToPush,
+                                        wallet = listOf(walletEntry)
+                                    )
+                                    val pushResp = withContext(Dispatchers.IO) {
+                                        PhoThuTawApiProvider.getApi().push("Bearer $token", pushReq)
+                                    }
+                                    if (pushResp.ok) {
+                                        balance = pushResp.credit ?: balance - stake
+                                        true
+                                    } else false
+                                } else {
+                                    // Offline demo mode - just succeed
+                                    true
+                                }
+                            } catch (e: Exception) {
+                                false
+                            }
+                            if (success) {
+                                selectedBets.clear()
+                                stake = 0
+                                toastMessage = "လောင်းခြင်း အောင်မြင်ပါသည်။"
+                            } else {
+                                toastMessage = "လောင်းခြင်း မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။"
+                            }
+                        }
+                    },
+                    onConfirmNo = { showConfirm = false }
+                )
+            }
         }
-        }
+
         // Toast message
         toastMessage?.let { msg ->
             Box(
@@ -694,12 +702,7 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
             }
         }
 
-        error?.let {
-            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 14.sp)
-            }
-        }
-    }
+        // Drawer overlay
         if (drawerOpen) {
             DrawerPanel(
                 username = try { TokenStore.get().getSavedUsername() ?: "" } catch (e: Exception) { "" },
@@ -716,9 +719,6 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
         }
     }
 }
-
-enum class ViewMode { Menu, Matches }
-
 // ==================== Matches View (separate Mix/Single like web) ====================
 
 @Composable
