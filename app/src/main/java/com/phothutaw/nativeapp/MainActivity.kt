@@ -506,7 +506,7 @@ fun HomeScreen(
     Card(modifier = modifier.background(Color(0xFFE11D2E), RoundedCornerShape(22.dp)).padding(16.dp).weight(1f).fillMaxHeight().clickable { onClick() }) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Text(icon, fontSize = 28.sp); androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White); if (sub.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(sub, fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium) } }
     }
-}
+)
 
 // ==================== Mix Match Card ====================
 
@@ -601,7 +601,7 @@ fun HomeScreen(
     Box(modifier = modifier.background(if (selected) Color(0xFFF79009) else cellBg).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 10.dp).heightIn(min = 38.dp).drawBehind { drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); if (!isFirst) drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { Text(label, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)); if (badge.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(8.dp)); Text(badge, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) } }
     }
-)
+}
 
 // ==================== Matches View ====================
 
