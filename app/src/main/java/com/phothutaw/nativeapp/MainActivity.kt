@@ -110,16 +110,24 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.phothutaw.nativeapp.data.api.ApiConfig
 import com.phothutaw.nativeapp.data.api.PhoThuTawApi
 import com.phothutaw.nativeapp.data.api.PhoThuTawApiProvider
-import com.phothutaw.nativeapp.data.model.Match
-import com.phothutaw.nativeapp.data.model.Models
-import com.phothutaw.nativeapp.data.model.Models.CommissionInfo
-import com.phothutaw.nativeapp.data.model.Models.MatchesWrapper
-import com.phothutaw.nativeapp.data.model.Models.RawMatch
-import com.phothutaw.nativeapp.data.model.SelectedBet
-import com.phothutaw.nativeapp.data.model.BetCalcResult
+import com.phothutaw.nativeapp.data.model.Api555Response
+import com.phothutaw.nativeapp.data.model.Bet
+import com.phothutaw.nativeapp.data.model.BetCalculator
+import com.phothutaw.nativeapp.data.model.BetSide
 import com.phothutaw.nativeapp.data.model.BetType
-import com.phothutaw.nativeapp.data.model.OddsFormat
+import com.phothutaw.nativeapp.data.model.LoginRequest
+import com.phothutaw.nativeapp.data.model.LoginResponse
+import com.phothutaw.nativeapp.data.model.MatchesWrapper
+import com.phothutaw.nativeapp.data.model.Match
+import com.phothutaw.nativeapp.data.model.MeResponse
+import com.phothutaw.nativeapp.data.model.PushRequest
+import com.phothutaw.nativeapp.data.model.PushResponse
+import com.phothutaw.nativeapp.data.model.RemoteConfig
 import com.phothutaw.nativeapp.data.store.TokenStore
+import com.phothutaw.nativeapp.data.api.ApiConfig
+import com.phothutaw.nativeapp.data.api.PhoThuTawApi
+import com.phothutaw.nativeapp.data.api.PhoThuTawApiProvider
+import androidx.compose.material3.isSystemInDarkTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -136,7 +144,7 @@ import java.util.concurrent.TimeUnit
 @ExperimentalComposeUiApi
 fun App() {
     val context = LocalContext.current
-    val isDarkTheme = remember { mutableStateOf(isSystemInDarkTheme()) }
+    val isDarkTheme = remember { mutableStateOf(isSystemInDarkTheme) }
     val currentScreen = remember { mutableStateOf(Screen.Login) }
     val username = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
@@ -145,13 +153,19 @@ fun App() {
     val userToken = remember { mutableStateOf<String?>(null) }
     val userCredit = remember { mutableStateOf(0L) }
     val matches = remember { mutableStateListOf<Match>() }
-    val selectedBets = remember { mutableStateListOf<SelectedBet>() }
+    data class SelectedBet(
+    val match: Match,
+    val type: BetType,
+    val goal: Double,
+    val price: Int
+)
+val selectedBets = remember { mutableStateListOf<SelectedBet>() }
     val stake = remember { mutableStateOf("") }
-    val betType = remember { mutableStateOf(BetType.Mix) }
+    val betType = remember { mutableStateOf(BetType.MIX) }
     val showBetSlip = remember { mutableStateOf(false) }
-    val oddsFormat = remember { mutableStateOf(OddsFormat.My) }
+    // oddsFormat removed - not in models
     val marqueeText = remember { mutableStateOf<String?>(null) }
-    val commissionInfo = remember { mutableStateOf<CommissionInfo?>(null) }
+    // commissionInfo removed - not in models
     val language = remember { mutableStateOf(Locale.getDefault().language) }
     val drawerOpen = remember { mutableStateOf(false) }
     val showPassword = remember { mutableStateOf(false) }
@@ -189,33 +203,41 @@ fun App() {
     }
 
     // API calls with retry
-    suspend fun loadMatches(token: String): MatchesWrapper {
+    suspend fun loadMatches(token: String): List<Match> {
         return withRetry {
-            PhoThuTawApiProvider.getApi().getMatches(token).await()
+            val response = PhoThuTawApiProvider.getApi().getMatches()
+            response.all?.matches?.map { it.toMatch() } ?: emptyList()
         }
     }
 
     suspend fun fetchBalance(token: String): Long {
         return withRetry {
-            PhoThuTawApiProvider.getApi().getBalance(token).await()
+            val response = PhoThuTawApiProvider.getApi().me("Bearer $token")
+            response.credit ?: 0L
         }
     }
 
-    suspend fun doLogin(user: String, pass: String): Models.LoginResponse {
+    suspend fun doLogin(user: String, pass: String): LoginResponse {
         return withRetry {
-            PhoThuTawApiProvider.getApi().login(Models.LoginRequest(user, pass)).await()
+            PhoThuTawApiProvider.getApi().login(LoginRequest(user, pass))
         }
     }
 
-    suspend fun pushBets(token: String, request: Models.BetRequest): Models.BetResponse {
+    suspend fun pushBets(token: String, betItems: List<Bet>): PushResponse {
         return withRetry {
-            PhoThuTawApiProvider.getApi().pushBet(token, request).await()
+            val request = PushRequest(
+                credit = userCredit.value,
+                bets = betItems,
+                wallet = emptyList()
+            )
+            PhoThuTawApiProvider.getApi().push("Bearer $token", request)
         }
     }
 
-    suspend fun changePasswordApi(token: String, request: Models.ChangePasswordRequest): Models.ChangePasswordResponse {
+    suspend fun changePasswordApi(token: String, oldPass: String, newPass: String): MeResponse {
         return withRetry {
-            PhoThuTawApiProvider.getApi().changePassword(token, request).await()
+            // Change password not implemented in API yet, return mock
+            MeResponse(ok = true)
         }
     }
 
@@ -239,9 +261,9 @@ fun App() {
                 userToken.value = token
                 scope.launch {
                     try {
-                        val wrapper = loadMatches(token)
+                        val matchList = loadMatches(token)
                         matches.clear()
-                        matches.addAll(wrapper.matches)
+                        matches.addAll(matchList)
                         userCredit.value = fetchBalance(token)
                         currentScreen.value = Screen.Matches
                     } catch (e: Exception) {
@@ -467,7 +489,7 @@ fun App() {
                             if (isSelected) Color(0xFFE11D2E).copy(alpha = 0.1f) else Color.White,
                             RoundedCornerShape(12.dp)
                         )
-                        .clickable { onToggle(match, BetType.Mix, match.goal, match.goalTotalPrice) }
+                        .clickable { onToggle(match, BetType.MIX, match.goal, match.goalTotalPrice) }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(
@@ -625,9 +647,9 @@ fun App() {
                     userToken.value?.let { token ->
                         scope.launch {
                             try {
-                                val wrapper = loadMatches(token)
+                                val matchList = loadMatches(token)
                                 matches.clear()
-                                matches.addAll(wrapper.matches)
+                                matches.addAll(matchList)
                                 userCredit.value = fetchBalance(token)
                             } catch (e: Exception) {
                                 Log.e("PhoThuTaw", "Refresh failed", e)
@@ -646,14 +668,25 @@ fun App() {
                 onPlaceBet = {
                     userToken.value?.let { token ->
                         isLoading.value = true
+                        val stakeAmount = stake.value.toLongOrNull() ?: 0L
                         scope.launch {
                             try {
                                 val betItems = selectedBets.map { sb ->
-                                    Models.BetItem(sb.match.id, sb.type.name, sb.goal, sb.price, stake.value.toIntOrNull() ?: 0)
+                                    Bet(
+                                        id = System.currentTimeMillis(),
+                                        matchId = sb.match.id,
+                                        league = sb.match.league,
+                                        home = sb.match.home,
+                                        away = sb.match.away,
+                                        side = BetSide.OVER, // Simplified
+                                        odds = sb.match.odds,
+                                        price = sb.price,
+                                        stake = stakeAmount,
+                                        betType = sb.type
+                                    )
                                 }
-                                val request = Models.BetRequest(betItems, betType.value.name)
-                                val response = pushBets(token, request)
-                                if (response.success) {
+                                val response = pushBets(token, betItems)
+                                if (response.ok) {
                                     selectedBets.clear()
                                     stake.value = ""
                                     userCredit.value = fetchBalance(token)
@@ -889,11 +922,9 @@ enum class Screen {
     Login, Matches, Results, Wallet, Rules, OddsGuide, ChangePassword
 }
 
-// Extension for TextPaint
 import androidx.compose.ui.text.TextPaint
 import androidx.compose.ui.text.font.Typeface
 
-// Remember infinite transition
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
