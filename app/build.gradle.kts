@@ -17,8 +17,8 @@ android {
         applicationId = "com.phothutaw.nativeapp"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.5.0"
+        versionCode = 2
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
