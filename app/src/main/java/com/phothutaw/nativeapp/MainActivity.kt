@@ -453,22 +453,34 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
     val bigMatches = sortedMatches.filter { it.big }
     val smallMatches = sortedMatches.filter { !it.big }
 
-    Box(modifier = Modifier.fillMaxSize().background(if (isDarkMode) Color(0xFF111827) else if (viewMode == ViewMode.Menu) Color(0xFFFBEED3) else Color(0xFFF2F3F7))) {
-        if (viewMode == ViewMode.Menu) {
-            Image(
-                painter = painterResource(id = R.drawable.bagan_bg),
-                contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-            Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(if (isDarkMode) listOf(Color(0xFF111827).copy(alpha = 0.88f), Color(0xFF1F2937).copy(alpha = 0.90f)) else listOf(Color(0xFFFFF1D6).copy(alpha = 0.72f), Color(0xFFFEF3C7).copy(alpha = 0.78f), Color(0xFFF2F3F7)))))
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Background
+        Box(modifier = Modifier.fillMaxSize().background(
+            if (isDarkMode) Color(0xFF111827)
+            else if (viewMode == ViewMode.Menu) Color(0xFFFBEED3)
+            else Color(0xFFF2F3F7)
+        )) {
+            if (viewMode == ViewMode.Menu) {
+                Image(
+                    painter = painterResource(id = R.drawable.bagan_bg),
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    if (isDarkMode) listOf(Color(0xFF111827).copy(alpha = 0.88f), Color(0xFF1F2937).copy(alpha = 0.90f))
+                    else listOf(Color(0xFFFFF1D6).copy(alpha = 0.72f), Color(0xFFFEF3C7).copy(alpha = 0.78f), Color(0xFFF2F3F7))
+                )))
+            }
         }
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Top
-    ) {
-        TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = onToggleDark)
-        MarqueeBar(text = marqueeText)
+
+        // Main content + Bet slip overlay (web-style fixed bottom bar)
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Top
+        ) {
+            TopBar(onMenu = { drawerOpen = true }, isDark = isDarkMode, onToggleTheme = onToggleDark)
+            MarqueeBar(text = marqueeText)
 
         // Balance card (web .card.balance)
         Column(
@@ -568,16 +580,15 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
             )
         }
 
-        // Bottom Bet Slip Bar (web .bottomBar) - ONLY on Mix/Single matches views (web showView)
-        if (viewMode == ViewMode.Matches) {
-            BetSlipBar(
-                selectedCount = selectedBets.size,
-                selectedTab = selectedTab,
-                stake = stake,
-                onStakeChange = { stake = it },
-                potentialPayout = potentialPayout,
-                onClear = { selectedBets.clear() },
-                onPlaceBet = {
+        // Bet Slip Bar - Fixed at bottom like web version (web .bottomBar with position:fixed)
+        // Rendered as overlay at bottom of screen using Box
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+        ) {
+            if (viewMode == ViewMode.Matches) {
+                BetSlipBar(
                     if (selectedTab == 0) {
                         if (selectedBets.size < 2) {
                             toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ ရွေးပါ — နောက်ထပ် " + (2 - selectedBets.size) + " ပွဲ ရွေးပါ"
@@ -668,7 +679,7 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
                 onConfirmNo = { showConfirm = false }
             )
         }
-
+        }
         // Toast message
         toastMessage?.let { msg ->
             Box(
