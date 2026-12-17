@@ -554,7 +554,7 @@ fun HomeScreen(
     Box(modifier = modifier.background(if (selected) Color(0xFFF79009) else cellBg).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 10.dp).heightIn(min = 38.dp).drawBehind { drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); if (!isFirst) drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { Text(label, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)); if (badge.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(8.dp)); Text(badge, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) } }
     }
-}
+)
 
 // ==================== Single Match Card ====================
 
@@ -601,7 +601,7 @@ fun HomeScreen(
     Box(modifier = modifier.background(if (selected) Color(0xFFF79009) else cellBg).clickable { onClick() }.padding(horizontal = 8.dp, vertical = 10.dp).heightIn(min = 38.dp).drawBehind { drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(size.width, 0f), strokeWidth = 1f); if (!isFirst) drawLine(dividerColor, start = androidx.compose.ui.geometry.Offset(0f, 0f), end = androidx.compose.ui.geometry.Offset(0f, size.height), strokeWidth = 1f) }, contentAlignment = Alignment.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) { Text(label, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.weight(1f)); if (badge.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.width(8.dp)); Text(badge, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1) } }
     }
-}
+)
 
 // ==================== Matches View ====================
 
