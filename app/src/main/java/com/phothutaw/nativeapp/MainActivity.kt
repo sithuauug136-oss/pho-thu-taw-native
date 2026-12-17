@@ -577,6 +577,43 @@ fun HomeScreen(token: String, teamLang: String = "my", isDarkMode: Boolean = fal
                     },
                     isLoading = isLoading,
                     onOpenDetail = onOpenDetail,
+                    teamLang = teamLang,
+                    isDarkMode = isDarkMode,
+                    onToggleDark = onToggleDark
+                )
+                        isLoading = true
+                        scope.launch {
+                            try {
+                                val response = withContext(Dispatchers.IO) {
+                                    PhoThuTawApiProvider.getApi().getMatches()
+                                }
+                                val rawMatches = response.all?.matches ?: emptyList()
+                                val allMatches = rawMatches.map { it.toMatch() }
+                                if (allMatches.isNotEmpty()) {
+                                    matches = allMatches
+                                }
+                                toastMessage = "ဆာဗာအပ်ဒိတ်လုပ်ပြီးပါပြီ"
+                            } catch (e: Exception) {
+                                toastMessage = "Refresh failed"
+                            } finally {
+                                isLoading = false
+                            }
+                        }
+                    },
+                    selectedBets = selectedBets,
+                    onToggle = { side, odds, price, match ->
+                        if (selectedTab == 0) { // Mix: allow multiple bets per match (different sides)
+                            val existingIndex = selectedBets.indexOfFirst { it.matchId == match.id && it.side == side }
+                            if (existingIndex >= 0) selectedBets.removeAt(existingIndex)
+                            else selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                        } else { // Single: only ONE bet per match
+                            val existingIndices = selectedBets.indices.filter { i -> selectedBets[i].matchId == match.id }.toList()
+                            for (i in existingIndices.reversed()) selectedBets.removeAt(i)
+                            selectedBets.add(SelectedBet(match.id, side, odds, price, match))
+                        }
+                    },
+                    isLoading = isLoading,
+                    onOpenDetail = onOpenDetail,
                     teamLang = teamLang
                 )
             }
