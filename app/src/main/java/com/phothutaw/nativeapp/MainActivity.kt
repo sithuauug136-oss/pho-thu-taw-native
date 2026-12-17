@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -64,10 +66,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToLong
 import kotlinx.serialization.Serializable
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import androidx.datastore.preferences.PreferenceDataStoreFactory
@@ -650,5 +654,3 @@ fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
 fun fmtGoals(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 fun pickedPrice(m: Match, side: BetSide): Int { val canon = m.price; val givingIsHome = m.homeUpper; val pickedIsGiving = (side == BetSide.HOME && givingIsHome) || (side == BetSide.AWAY && !givingIsHome); if (pickedIsGiving) return canon; if (canon == 0) return 0; return kotlin.math.round(-10000.0 / canon).toInt() }
 fun pickedPriceOU(m: Match): Int { val canon = m.goalTotalPrice; if (canon == 0) return 0; return kotlin.math.round(-10000.0 / canon).toInt() }
-fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
-fun fmtGoals(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
