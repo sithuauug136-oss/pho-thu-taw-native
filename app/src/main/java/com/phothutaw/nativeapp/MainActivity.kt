@@ -93,31 +93,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawLine
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawLine
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -168,31 +143,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.drawLine
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawLine
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -243,7 +193,106 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.drawLine
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlinx.serialization.Serializable
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import okhttp3.MediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import androidx.datastore.preferences.PreferenceDataStoreFactory
+import androidx.datastore.preferences.PreferencesSerializer
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.drawLine
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.json.Json
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+import kotlinx.serialization.Serializable
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import okhttp3.MediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import androidx.datastore.preferences.PreferenceDataStoreFactory
+import androidx.datastore.preferences.PreferencesSerializer
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.drawLine
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -422,7 +471,7 @@ object PhoThuTawApiProvider {
             .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .writeTimeout(WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
-        if (BuildConfig.DEBUG) {
+        if (true) { // test build: always BASIC logging (BuildConfig generation off)
             val logging = HttpLoggingInterceptor()
             logging.level = HttpLoggingInterceptor.Level.BASIC
             clientBuilder.addInterceptor(logging)
@@ -618,7 +667,7 @@ fun HomeScreen(
         }
         Box(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter)) {
             if (viewMode == ViewMode.Matches) {
-                BetSlipBar(selectedCount = selectedBets.size, selectedTab = selectedTab, stake = stake, onStakeChange = { stake = it }, potentialPayout = potentialPayout, onClear = { selectedBets.clear() }, onPlaceBet = { if (selectedTab == 0) { if (selectedBets.size < 2) toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ ရွေးပါ — နောက်ထပ် " + (2 - selectedBets.size) + " ပွဲ ရွေးပါ" else if (selectedBets.size > 11) toastMessage = "အများဆုံး ၁၁ ပွဲသာ ရွေးလို့ရပါသည်" else if (stake < 500) toastMessage = "လောင်းငွေ အနည်းဆုံး 500 Ks ထည့်ပါ" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ 숯သည်)" else showConfirm = true } else { if (selectedBets.isEmpty()) toastMessage = "ပွဲတစ်ခုကို အရင်ရွေးပါ — ဘော်ဒီ (သို့မဟုတ်) Over/Under ကို နှိပ်ပါ" else if (stake < 1000) toastMessage = "လောင်းငွေ အနည်းဆုံး 1000 Ks ထည့်ပါ" else if (stake > 500000) toastMessage = "အများဆုံး ၅၀၀,၀၀၀ Ks သာ လောင်းနိုင်ပါသည်" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ 숯သည်)" else showConfirm = true } }, onHistoryClick = { onNavigate(Screen.History) }, onWalletClick = { onNavigate(Screen.Wallet) }, showConfirm = showConfirm, onConfirmYes = { showConfirm = false; scope.launch { val success = try { if (token.isNotBlank()) { val betsToPush = selectedBets.map { sb -> Bet(id = System.currentTimeMillis() + sb.matchId, matchId = sb.matchId, league = sb.match.league, home = sb.match.home, away = sb.match.away, side = sb.side, odds = sb.odds, price = sb.price, stake = stake, betType = if (selectedTab == 0) BetType.MIX else BetType.SINGLE, timestamp = System.currentTimeMillis(), status = BetStatus.PENDING) }; val walletEntry = WalletEntry(id = System.currentTimeMillis(), user = "user1", by = "system", amount = -stake, type = "debit", note = "Bet placed", date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())); val pushReq = PushRequest(credit = balance - stake, bets = betsToPush, wallet = listOf(walletEntry)); val pushResp = withContext(Dispatchers.IO) { PhoThuTawApiProvider.getApi().push("Bearer $token", pushReq) }; if (pushResp.ok) { balance = pushResp.credit ?: balance - stake; true } else false } else true } catch (e: Exception) { false }; if (success) { selectedBets.clear(); stake = 0; toastMessage = "လောင်းခြင်းအောင်မြင်ပါသည်။" } else { toastMessage = "လောင်းခြင်းမအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။" } } }, onConfirmNo = { showConfirm = false } ) }
+                BetSlipBar(selectedCount = selectedBets.size, selectedTab = selectedTab, stake = stake, onStakeChange = { stake = it }, potentialPayout = potentialPayout, onClear = { selectedBets.clear() }, onPlaceBet = { if (selectedTab == 0) { if (selectedBets.size < 2) toastMessage = "မောင်း အနည်းဆုံး ၂ ပွဲ ရွေးပါ — နောက်ထပ် " + (2 - selectedBets.size) + " ပွဲ ရွေးပါ" else if (selectedBets.size > 11) toastMessage = "အများဆုံး ၁၁ ပွဲသာ ရွေးလို့ရပါသည်" else if (stake < 500) toastMessage = "လောင်းငွေ အနည်းဆုံး 500 Ks ထည့်ပါ" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ 숯သည်)" else showConfirm = true } else { if (selectedBets.isEmpty()) toastMessage = "ပွဲတစ်ခုကို အရင်ရွေးပါ — ဘော်ဒီ (သို့မဟုတ်) Over/Under ကို နှိပ်ပါ" else if (stake < 1000) toastMessage = "လောင်းငွေ အနည်းဆုံး 1000 Ks ထည့်ပါ" else if (stake > 500000) toastMessage = "အများဆုံး ၅၀၀,၀၀၀ Ks သာ လောင်းနိုင်ပါသည်" else if (balance < stake) toastMessage = "လက်ကျန်ငွေ မလောက်ပါ (" + formatNumber(balance) + " Ks ပဲ 숯သည်)" else showConfirm = true } }, onHistoryClick = { onNavigate(Screen.History) }, onWalletClick = { onNavigate(Screen.Wallet) }, showConfirm = showConfirm, onConfirmYes = { showConfirm = false; scope.launch { val success = try { if (token.isNotBlank()) { val betsToPush = selectedBets.map { sb -> Bet(id = System.currentTimeMillis() + sb.matchId, matchId = sb.matchId, league = sb.match.league, home = sb.match.home, away = sb.match.away, side = sb.side, odds = sb.odds, price = sb.price, stake = stake, betType = if (selectedTab == 0) BetType.MIX else BetType.SINGLE, timestamp = System.currentTimeMillis(), status = BetStatus.PENDING) }; val walletEntry = WalletEntry(id = System.currentTimeMillis(), user = "user1", by = "system", amount = -stake, type = "debit", note = "Bet placed", date = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())); val pushReq = PushRequest(credit = balance - stake, bets = betsToPush, wallet = listOf(walletEntry)); val pushResp = withContext(Dispatchers.IO) { PhoThuTawApiProvider.getApi().push("Bearer $token", pushReq) }; if (pushResp.ok) { balance = pushResp.credit ?: balance - stake; true } else false } else true } catch (e: Exception) { false }; if (success) { selectedBets.clear(); stake = 0; toastMessage = "လောင်းခြင်း အောင်မြင်ပါသည်။" } else { toastMessage = "လောင်းခြင်း မအောင်မြင်ပါ။ ထပ်ကြိုးစားပါ။" } } }, onConfirmNo = { showConfirm = false } ) }
         }
         toastMessage?.let { msg -> Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).background(Color(0xFF101828).copy(alpha = 0.9f), RoundedCornerShape(12.dp)).padding(16.dp), contentAlignment = Alignment.Center) { Text(msg, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium) } }
         if (drawerOpen) { DrawerPanel(username = try { TokenStore.get().getSavedUsername() ?: "" } catch (e: Exception) { "" }, onDismiss = { drawerOpen = false }, onRules = { drawerOpen = false; onNavigate(Screen.Rules) }, onChangePw = { drawerOpen = false; onNavigate(Screen.ChangePw) }, onHome = { drawerOpen = false; viewMode = ViewMode.Menu }, onOdds = { drawerOpen = false; onNavigate(Screen.Odds) }, onLang = { drawerOpen = false; onNavigate(Screen.Lang) }, onWallet = { drawerOpen = false; onNavigate(Screen.Wallet) }, onHistory = { drawerOpen = false; onNavigate(Screen.History) }, onLogout = { drawerOpen = false; onLogout() }) }
@@ -803,20 +852,6 @@ fun HomeScreen(
 @Composable fun LangScreen(onBack: () -> Unit) { Box(modifier = Modifier.fillMaxSize()) { Text("LangScreen") } }
 @Composable fun DrawerPanel(username: String, onDismiss: () -> Unit, onRules: () -> Unit, onChangePw: () -> Unit, onHome: () -> Unit, onOdds: () -> Unit, onLang: () -> Unit, onWallet: () -> Unit, onHistory: () -> Unit, onLogout: () -> Unit) { Box(modifier = Modifier.fillMaxSize()) { Text("DrawerPanel") } }
 @Composable fun MenuTile(icon: String, title: String, sub: String, modifier: Modifier = Modifier, onClick: () -> Unit) { Card(modifier = modifier.background(Color(0xFFE11D2E), RoundedCornerShape(22.dp)).padding(16.dp).weight(1f).fillMaxHeight().clickable { onClick() }) { Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) { Text(icon, fontSize = 28.sp); androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(title, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold, color = Color.White); if (sub.isNotEmpty()) { androidx.compose.foundation.layout.Spacer(modifier = androidx.compose.foundation.layout.height(4.dp)); Text(sub, fontSize = 11.5.sp, color = Color(0xFF667085), fontWeight = FontWeight.Medium) } } }
-
-// ==================== Helpers ====================
-
-val TOP_LEAGUES = listOf("England Premier League", "Spain La Liga", "Italy Serie A", "Germany Bundesliga", "France Ligue 1", "UEFA Champions League", "UEFA Europa League")
-
-fun formatNumber(n: Long): String = java.text.NumberFormat.getNumberInstance(Locale.US).format(n)
-fun formatMatchTime(m: Match): String { val iso = m.startTime; if (iso.length >= 16 && iso[4] == '-' && iso[7] == '-') { val d = java.time.ZonedDateTime.parse(iso.replace("Z", "+00:00")).withZoneSameInstant(java.time.ZoneId.of("Asia/Yangon")); return "${String.format("%02d", d.dayOfMonth)}-${String.format("%02d", d.monthValue)}-${d.year} ${String.format("%02d", d.hour)}:${String.format("%02d", d.minute)}" }; if (m.time.isNotBlank()) return m.time; return m.startTime.take(16).replace("T", " ") }
-fun teamName(m: Match, side: String, lang: String): String = when (side) { "home" -> if (lang == "my" && m.homeMy != null) m.homeMy!! else m.home; "away" -> if (lang == "my" && m.awayMy != null) m.awayMy!! else m.away; else -> "" }
-fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
-fun fmtGoals(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
-fun pickedPrice(m: Match, side: BetSide): Int { val canon = m.price; val givingIsHome = m.homeUpper; val pickedIsGiving = (side == BetSide.HOME && givingIsHome) || (side == BetSide.AWAY && !givingIsHome); if (pickedIsGiving) return canon; if (canon == 0) return 0; return kotlin.math.round(-10000.0 / canon).toInt() }
-fun pickedPriceOU(m: Match): Int { val canon = m.goalTotalPrice; if (canon == 0) return 0; return kotlin.math.round(-10000.0 / canon).toInt() }
-fun fmtPrice(p: Int): String = if (p >= 0) "+$p" else "$p"
-fun fmtGoals(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else v.toString()
 
 // ==================== Helpers ====================
 
