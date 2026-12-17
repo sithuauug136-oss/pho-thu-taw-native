@@ -40,7 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ContentScale
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -272,10 +272,6 @@ object ApiConfig {
     const val AUTH_LOGIN = "api/auth/login"
     const val ME = "api/me"
     const val PUSH = "api/push"
-}
-
-object BuildConfig {
-    const val DEBUG = true
 }
 
 suspend fun <T> retryApiCall(maxRetries: Int = 3, delayMs: Long = 1500, block: suspend () -> T): T {
