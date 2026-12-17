@@ -776,7 +776,9 @@ fun MatchesView(
     onToggle: (BetSide, Double, Int, Match) -> Unit,
     isLoading: Boolean,
     onOpenDetail: (Match) -> Unit = {},
-    teamLang: String = "my"
+    teamLang: String = "my",
+    isDarkMode: Boolean = false,
+    onToggleDark: () -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
 
